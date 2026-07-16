@@ -1,0 +1,223 @@
+package ch.wolffson.tandoor2bring
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.DecimalFormat
+
+data class SelectedRecipe(val id: Int, val name: String, val servings: Double)
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val repo = SettingsRepo(app)
+
+    var settings by mutableStateOf(AppSettings())
+        private set
+    var settingsLoaded by mutableStateOf(false)
+        private set
+
+    var query by mutableStateOf("")
+        private set
+    var suggestions by mutableStateOf<List<RecipeHit>>(emptyList())
+        private set
+    val selected = mutableStateListOf<SelectedRecipe>()
+
+    var busy by mutableStateOf(false)
+        private set
+    var status by mutableStateOf<String?>(null)
+    var bringLists by mutableStateOf<List<BringShoppingList>>(emptyList())
+        private set
+
+    init {
+        viewModelScope.launch {
+            repo.flow.collect {
+                settings = it
+                settingsLoaded = true
+            }
+        }
+    }
+
+    private fun tandoor(): TandoorClient {
+        val s = settings
+        if (!s.tandoorConfigured) throw TandoorException("Tandoor-URL/-Token fehlen (Einstellungen)")
+        return TandoorClient(s.tandoorUrl, s.tandoorToken)
+    }
+
+    // ---- Suche ----------------------------------------------------------
+
+    private var searchJob: Job? = null
+
+    fun onQueryChange(q: String) {
+        query = q
+        searchJob?.cancel()
+        if (q.trim().length < 2) {
+            suggestions = emptyList()
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(300) // Debounce, damit nicht jeder Tastendruck eine Anfrage auslöst
+            runCatching { tandoor().searchRecipes(q.trim()) }
+                .onSuccess { suggestions = it }
+                .onFailure { status = "Suche fehlgeschlagen: ${it.message}" }
+        }
+    }
+
+    fun selectRecipe(hit: RecipeHit) {
+        if (selected.none { it.id == hit.id }) {
+            selected.add(SelectedRecipe(hit.id, hit.name, hit.servings))
+        }
+        query = ""
+        suggestions = emptyList()
+    }
+
+    fun changeServings(recipe: SelectedRecipe, delta: Double) {
+        val idx = selected.indexOfFirst { it.id == recipe.id }
+        if (idx >= 0) {
+            val newServings = (selected[idx].servings + delta).coerceAtLeast(0.5)
+            selected[idx] = selected[idx].copy(servings = newServings)
+        }
+    }
+
+    fun removeRecipe(recipe: SelectedRecipe) {
+        selected.removeAll { it.id == recipe.id }
+    }
+
+    // ---- Tandoor-Einkaufsliste ------------------------------------------
+
+    fun addSelectedToTandoor() {
+        if (selected.isEmpty()) return
+        viewModelScope.launch {
+            busy = true
+            try {
+                val t = tandoor()
+                var ok = 0
+                for (r in selected.toList()) {
+                    t.addRecipeToShopping(r.id, r.servings)
+                    ok++
+                }
+                selected.clear()
+                status = "$ok Rezept(e) auf die Tandoor-Einkaufsliste gesetzt."
+            } catch (e: Exception) {
+                status = "Fehler: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    // ---- Übertragung zu Bring! ------------------------------------------
+
+    private val amountFormat = DecimalFormat("0.##")
+
+    private fun entrySpec(e: ShoppingEntry, recipeNames: Map<Int, String>): String {
+        val qty = if (e.amount > 0) {
+            listOfNotNull(amountFormat.format(e.amount), e.unit).joinToString(" ")
+        } else null
+        val recipe = e.listRecipeId?.let { recipeNames[it] }?.let { "für $it" }
+        return listOfNotNull(qty, recipe).joinToString(" – ")
+    }
+
+    fun syncToBring() {
+        viewModelScope.launch {
+            busy = true
+            try {
+                val s = settings
+                if (!s.bringConfigured) throw BringException("Bring!-Zugangsdaten fehlen (Einstellungen)")
+                val t = tandoor()
+
+                val entries = t.getShoppingEntries().filter { !it.checked }
+                if (entries.isEmpty()) {
+                    status = "Die Tandoor-Einkaufsliste ist leer – nichts zu übertragen."
+                    return@launch
+                }
+                val recipeNames = t.getShoppingListRecipeNames()
+
+                val bring = BringClient()
+                val session = bring.login(s.bringEmail, s.bringPassword)
+                val listUuid = s.bringListUuid.ifBlank { session.defaultListUuid }
+                if (listUuid.isBlank()) throw BringException("Keine Bring!-Liste gefunden")
+
+                // Gleiche Zutat aus mehreren Rezepten zusammenfassen, da Bring!
+                // pro Artikelname nur einen Eintrag (mit einer Notiz) führt.
+                val items = entries
+                    .groupBy { it.food.trim().lowercase() }
+                    .map { (_, group) ->
+                        BringItem(
+                            name = group.first().food.trim(),
+                            spec = group.joinToString(" | ") { entrySpec(it, recipeNames) }
+                        )
+                    }
+
+                bring.saveItems(session, listUuid, items)
+
+                var deleted = 0
+                var deleteErrors = 0
+                for (e in entries) {
+                    runCatching { t.deleteShoppingEntry(e.id) }
+                        .onSuccess { deleted++ }
+                        .onFailure { deleteErrors++ }
+                }
+
+                status = buildString {
+                    append("${items.size} Artikel zu Bring! übertragen, ")
+                    append("$deleted Einträge in Tandoor gelöscht.")
+                    if (deleteErrors > 0) append(" ($deleteErrors konnten nicht gelöscht werden)")
+                }
+            } catch (e: Exception) {
+                status = "Fehler: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    // ---- Einstellungen ---------------------------------------------------
+
+    fun saveSettings(s: AppSettings) {
+        viewModelScope.launch {
+            repo.save(s)
+            status = "Einstellungen gespeichert."
+        }
+    }
+
+    fun loadBringLists(email: String, password: String) {
+        viewModelScope.launch {
+            busy = true
+            try {
+                val bring = BringClient()
+                val session = bring.login(email, password)
+                bringLists = bring.getLists(session)
+                if (settings.bringListUuid.isBlank() && session.defaultListUuid.isNotBlank()) {
+                    val default = bringLists.firstOrNull { it.uuid == session.defaultListUuid }
+                    repo.save(
+                        settings.copy(
+                            bringEmail = email,
+                            bringPassword = password,
+                            bringListUuid = session.defaultListUuid,
+                            bringListName = default?.name ?: ""
+                        )
+                    )
+                }
+                status = "Bring!-Login erfolgreich, ${bringLists.size} Liste(n) gefunden."
+            } catch (e: Exception) {
+                status = "Fehler: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun selectBringList(list: BringShoppingList) {
+        viewModelScope.launch {
+            repo.save(settings.copy(bringListUuid = list.uuid, bringListName = list.name))
+            status = "Bring!-Liste „${list.name}“ ausgewählt."
+        }
+    }
+}

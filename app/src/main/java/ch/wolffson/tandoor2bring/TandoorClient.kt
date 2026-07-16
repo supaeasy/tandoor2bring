@@ -1,0 +1,137 @@
+package ch.wolffson.tandoor2bring
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+data class RecipeHit(val id: Int, val name: String, val servings: Double)
+
+data class ShoppingEntry(
+    val id: Int,
+    val food: String,
+    val amount: Double,
+    val unit: String?,
+    val listRecipeId: Int?,
+    val checked: Boolean
+)
+
+class TandoorException(message: String) : Exception(message)
+
+/**
+ * Minimaler Client für die Tandoor-Recipes-REST-API.
+ * Benötigt einen API-Token mit Schreibrechten (Scope "read write").
+ */
+class TandoorClient(baseUrl: String, private val token: String) {
+
+    private val base = baseUrl.trim().trimEnd('/')
+    private val json = Json { ignoreUnknownKeys = true }
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private fun builder(path: String): Request.Builder =
+        Request.Builder()
+            .url("$base$path")
+            .header("Authorization", "Bearer $token")
+
+    private suspend fun call(req: Request): JsonElement? = withContext(Dispatchers.IO) {
+        client.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw TandoorException("Tandoor HTTP ${resp.code}: ${body.take(200)}")
+            }
+            if (body.isBlank()) null else json.parseToJsonElement(body)
+        }
+    }
+
+    /** Listen-Endpunkte liefern je nach Tandoor-Version ein Array oder {results: [...]}. */
+    private fun JsonElement?.asItems(): JsonArray = when (this) {
+        is JsonArray -> this
+        is JsonObject -> this["results"] as? JsonArray ?: JsonArray(emptyList())
+        else -> JsonArray(emptyList())
+    }
+
+    suspend fun searchRecipes(query: String): List<RecipeHit> {
+        val q = URLEncoder.encode(query, "UTF-8")
+        val el = call(builder("/api/recipe/?query=$q&page_size=10").get().build())
+        return el.asItems().mapNotNull { r ->
+            val o = r.jsonObject
+            val id = o["id"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            val name = o["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            val servings = o["servings"]?.jsonPrimitive?.doubleOrNull ?: 1.0
+            RecipeHit(id, name, if (servings > 0) servings else 1.0)
+        }
+    }
+
+    /** Setzt ein Rezept (skaliert auf [servings] Portionen) auf die Tandoor-Einkaufsliste. */
+    suspend fun addRecipeToShopping(recipeId: Int, servings: Double) {
+        val payload = buildJsonObject { put("servings", servings) }
+            .toString().toRequestBody("application/json".toMediaType())
+        val put = builder("/api/recipe/$recipeId/shopping/").put(payload).build()
+        try {
+            call(put)
+        } catch (e: TandoorException) {
+            // Ältere Tandoor-Versionen erwarten POST statt PUT
+            if ("405" in (e.message ?: "")) {
+                val post = builder("/api/recipe/$recipeId/shopping/").post(payload).build()
+                call(post)
+            } else {
+                throw e
+            }
+        }
+    }
+
+    suspend fun getShoppingEntries(): List<ShoppingEntry> {
+        val el = call(builder("/api/shopping-list-entry/?page_size=500").get().build())
+        return el.asItems().mapNotNull { r ->
+            val o = r.jsonObject
+            val id = o["id"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            val food = o["food"]?.let { it as? JsonObject }?.get("name")
+                ?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            val amount = o["amount"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+            val unit = o["unit"]?.let { it as? JsonObject }?.get("name")
+                ?.jsonPrimitive?.contentOrNull
+            val listRecipe = o["list_recipe"]?.jsonPrimitive?.intOrNull
+            val checked = o["checked"]?.jsonPrimitive?.contentOrNull == "true"
+            ShoppingEntry(id, food, amount, unit, listRecipe, checked)
+        }
+    }
+
+    /** Map: ShoppingListRecipe-ID -> Rezeptname, um Einträge ihrem Rezept zuzuordnen. */
+    suspend fun getShoppingListRecipeNames(): Map<Int, String> {
+        val el = call(builder("/api/shopping-list-recipe/").get().build())
+        val map = mutableMapOf<Int, String>()
+        for (r in el.asItems()) {
+            val o = r.jsonObject
+            val id = o["id"]?.jsonPrimitive?.intOrNull ?: continue
+            val name = o["recipe_name"]?.jsonPrimitive?.contentOrNull
+                ?: o["name"]?.jsonPrimitive?.contentOrNull
+                ?: (o["recipe"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+                ?: continue
+            map[id] = name
+        }
+        return map
+    }
+
+    suspend fun deleteShoppingEntry(id: Int) {
+        call(builder("/api/shopping-list-entry/$id/").delete().build())
+    }
+}

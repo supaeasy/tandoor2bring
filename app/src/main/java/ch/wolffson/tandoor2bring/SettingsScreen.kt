@@ -1,0 +1,152 @@
+package ch.wolffson.tandoor2bring
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () -> Unit) {
+    val s = vm.settings
+    var tandoorUrl by remember(vm.settingsLoaded) { mutableStateOf(s.tandoorUrl) }
+    var tandoorToken by remember(vm.settingsLoaded) { mutableStateOf(s.tandoorToken) }
+    var bringEmail by remember(vm.settingsLoaded) { mutableStateOf(s.bringEmail) }
+    var bringPassword by remember(vm.settingsLoaded) { mutableStateOf(s.bringPassword) }
+
+    fun current() = s.copy(
+        tandoorUrl = tandoorUrl,
+        tandoorToken = tandoorToken,
+        bringEmail = bringEmail,
+        bringPassword = bringPassword
+    )
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text(
+                "Tandoor",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            OutlinedTextField(
+                value = tandoorUrl,
+                onValueChange = { tandoorUrl = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Tandoor-URL (z. B. https://rezepte.example.com)") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = tandoorToken,
+                onValueChange = { tandoorToken = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("API-Token (Scope: read write)") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true
+            )
+            Text(
+                "Token in Tandoor unter Einstellungen → API erstellen. " +
+                    "Es braucht Schreibrechte, damit die App die Einkaufsliste füllen und leeren kann.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        item {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text("Bring!", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = bringEmail,
+                onValueChange = { bringEmail = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Bring!-E-Mail") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = bringPassword,
+                onValueChange = { bringPassword = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Bring!-Passwort") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true
+            )
+            OutlinedButton(
+                onClick = { vm.loadBringLists(bringEmail, bringPassword) },
+                enabled = !vm.busy && bringEmail.isNotBlank() && bringPassword.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Bring!-Login testen & Listen laden")
+            }
+        }
+
+        if (vm.bringLists.isNotEmpty()) {
+            item { Text("Ziel-Liste", style = MaterialTheme.typography.titleSmall) }
+            items(vm.bringLists, key = { it.uuid }) { list ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.selectBringList(list) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = s.bringListUuid == list.uuid,
+                        onClick = { vm.selectBringList(list) }
+                    )
+                    Text(list.name)
+                }
+            }
+        } else if (s.bringListName.isNotBlank()) {
+            item {
+                Text(
+                    "Ziel-Liste: ${s.bringListName}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
+        item {
+            Button(
+                onClick = {
+                    vm.saveSettings(current())
+                    onDone()
+                },
+                enabled = !vm.busy,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                Text("Speichern")
+            }
+        }
+
+        item {
+            if (vm.busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            }
+            vm.status?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            }
+        }
+    }
+}
