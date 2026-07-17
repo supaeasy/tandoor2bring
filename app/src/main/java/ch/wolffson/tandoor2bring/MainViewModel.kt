@@ -153,7 +153,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             listOfNotNull(amountFormat.format(e.amount), e.unit).joinToString(" ")
         } else null
         val recipe = e.listRecipeId?.let { recipeNames[it] }?.let { "für $it" }
-        return listOfNotNull(qty, recipe).joinToString(" – ")
+        return listOfNotNull(qty, recipe).joinToString(" ")
     }
 
     fun syncToBring() {

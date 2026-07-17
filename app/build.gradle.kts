@@ -13,8 +13,8 @@ android {
         applicationId = "ch.wolffson.tandoor2bring"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     // Gemeinsamer Signierschlüssel (liegt im Repo), damit jede CI-APK dieselbe
