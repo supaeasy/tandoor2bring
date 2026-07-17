@@ -1,5 +1,6 @@
 package ch.wolffson.tandoor2bring
 
+import android.app.Activity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -26,9 +28,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.text.DecimalFormat
@@ -37,6 +43,34 @@ private val servingsFormat = DecimalFormat("0.#")
 
 @Composable
 fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
+    val unlimited by FeatureGate.unlimited.collectAsState()
+    val used by FeatureGate.used.collectAsState()
+    val price by FeatureGate.price.collectAsState()
+    val activity = LocalContext.current as? Activity
+
+    if (vm.showPaywall) {
+        AlertDialog(
+            onDismissRequest = { vm.showPaywall = false },
+            title = { Text("Gratis-Limit erreicht") },
+            text = {
+                Text(
+                    "Die ${FeatureGate.FREE_LIMIT} kostenlosen Rezeptübertragungen sind aufgebraucht. " +
+                        "Mit einem einmaligen Kauf${price?.let { " ($it)" } ?: ""} schaltest du " +
+                        "unbegrenzte Übertragungen frei."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    vm.showPaywall = false
+                    activity?.let { FeatureGate.launchPurchase(it) }
+                }) { Text("Freischalten") }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.showPaywall = false }) { Text("Später") }
+            }
+        )
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -135,6 +169,16 @@ fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("2. Zutaten zu Bring! übertragen + in Tandoor löschen")
+            }
+        }
+
+        if (FeatureGate.enabled && !unlimited) {
+            item {
+                Text(
+                    "Gratis-Übertragungen übrig: " +
+                        "${(FeatureGate.FREE_LIMIT - used).coerceAtLeast(0)} von ${FeatureGate.FREE_LIMIT}",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 

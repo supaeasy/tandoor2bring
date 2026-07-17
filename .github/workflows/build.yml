@@ -44,11 +44,23 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build debug APKs and Play release bundle
+        run: gradle assembleDebug bundlePlayRelease
 
-      - name: Upload APK
+      - name: Upload personal APK
         uses: actions/upload-artifact@v4
         with:
           name: tandoor2bring-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
+
+      - name: Upload Play APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tandoor2bring-play-debug
+          path: app/build/outputs/apk/play/debug/app-play-debug.apk
+
+      - name: Upload Play Store bundle (AAB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tandoor2bring-play-release-aab
+          path: app/build/outputs/bundle/playRelease/app-play-release.aab

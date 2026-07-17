@@ -25,13 +25,13 @@ jobs:
           gradle-version: "8.10.2"
 
       - name: Build APK
-        run: gradle assembleDebug
+        run: gradle assemblePersonalDebug
 
       - name: Create GitHub release with APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=$(find app/build/outputs/apk -name "*-debug.apk" | head -n 1)
+          apk=$(find app/build/outputs/apk -name "app-personal-debug.apk" | head -n 1)
           cp "$apk" "tandoor2bring-$GITHUB_REF_NAME.apk"
           gh release create "$GITHUB_REF_NAME" "tandoor2bring-$GITHUB_REF_NAME.apk" \
             --title "$GITHUB_REF_NAME" --generate-notes

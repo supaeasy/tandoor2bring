@@ -43,7 +43,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var tandoorExtraCount by mutableStateOf(0)
         private set
 
+    /** Wird true, wenn das Gratis-Limit erreicht ist und der Kauf-Dialog erscheinen soll. */
+    var showPaywall by mutableStateOf(false)
+
     init {
+        FeatureGate.init(app, viewModelScope)
         viewModelScope.launch {
             var refreshed = false
             repo.flow.collect {
@@ -165,6 +169,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun syncToBring() {
+        if (FeatureGate.enabled && !FeatureGate.unlimited.value &&
+            FeatureGate.used.value >= FeatureGate.FREE_LIMIT
+        ) {
+            showPaywall = true
+            return
+        }
         viewModelScope.launch {
             busy = true
             try {
@@ -199,6 +209,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { deleted++ }
                         .onFailure { deleteErrors++ }
                 }
+
+                val recipeCount = entries.mapNotNull { it.listRecipeId }
+                    .distinct().size.coerceAtLeast(1)
+                FeatureGate.recordTransfer(getApplication(), recipeCount)
 
                 status = buildString {
                     append("${items.size} Artikel zu Bring! übertragen, ")

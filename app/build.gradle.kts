@@ -13,8 +13,23 @@ android {
         applicationId = "ch.wolffson.tandoor2bring"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.0"
+        versionCode = 7
+        versionName = "1.1.0"
+    }
+
+    // "personal": unbegrenzte Variante für den Eigengebrauch (bisherige App-ID,
+    // Updates funktionieren weiter). "play": Play-Store-Variante mit 30
+    // Gratis-Übertragungen und einmaligem In-App-Kauf für unbegrenzte Nutzung.
+    flavorDimensions += "dist"
+    productFlavors {
+        create("personal") {
+            dimension = "dist"
+        }
+        create("play") {
+            dimension = "dist"
+            applicationIdSuffix = ".play"
+            versionNameSuffix = "-play"
+        }
     }
 
     // Gemeinsamer Signierschlüssel (liegt im Repo), damit jede CI-APK dieselbe
@@ -67,4 +82,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Google Play Billing nur in der Play-Store-Variante
+    "playImplementation"("com.android.billingclient:billing-ktx:7.1.1")
 }
