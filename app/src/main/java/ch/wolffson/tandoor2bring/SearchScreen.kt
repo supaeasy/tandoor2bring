@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +44,7 @@ import java.text.DecimalFormat
 
 private val servingsFormat = DecimalFormat("0.#")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     val unlimited by FeatureGate.unlimited.collectAsState()
@@ -71,10 +75,15 @@ fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         )
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    PullToRefreshBox(
+        isRefreshing = vm.refreshing,
+        onRefresh = vm::refreshTandoorList,
+        modifier = modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
         item {
             OutlinedTextField(
                 value = vm.query,
@@ -133,24 +142,21 @@ fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        if (vm.onTandoorList.isNotEmpty() || vm.tandoorExtraCount > 0) {
+        if (vm.onTandoorList.isNotEmpty()) {
             item {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Text(
-                    "Bereits auf der Tandoor-Einkaufsliste",
+                    "Auf der Tandoor-Einkaufsliste (${vm.onTandoorList.size})",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
-            items(vm.onTandoorList, key = { "t$it" }) { name ->
-                Text("•  $name", style = MaterialTheme.typography.bodyLarge)
-            }
-            if (vm.tandoorExtraCount > 0) {
-                item {
-                    Text(
-                        "•  ${vm.tandoorExtraCount} Eintrag/Einträge ohne Rezept",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+            itemsIndexed(vm.onTandoorList) { i, entry ->
+                val details = listOfNotNull(entry.qty, entry.recipe?.let { "für $it" })
+                    .joinToString(" ")
+                Text(
+                    "•  ${entry.food}" + if (details.isNotBlank()) "  ($details)" else "",
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
         }
 
@@ -193,6 +199,7 @@ fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
             }
+        }
         }
     }
 }

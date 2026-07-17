@@ -15,6 +15,9 @@ import java.text.DecimalFormat
 
 data class SelectedRecipe(val id: Int, val name: String, val servings: Double)
 
+/** Ein Artikel auf der Tandoor-Einkaufsliste, wie er in der App angezeigt wird. */
+data class TandoorListItem(val food: String, val qty: String?, val recipe: String?)
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = SettingsRepo(app)
@@ -36,11 +39,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var bringLists by mutableStateOf<List<BringShoppingList>>(emptyList())
         private set
 
-    /** Rezeptnamen, die aktuell auf der Tandoor-Einkaufsliste stehen. */
-    var onTandoorList by mutableStateOf<List<String>>(emptyList())
+    /** Alle offenen Artikel auf der Tandoor-Einkaufsliste (inkl. manuell hinzugefügter). */
+    var onTandoorList by mutableStateOf<List<TandoorListItem>>(emptyList())
         private set
-    /** Offene Einträge ohne Rezeptzuordnung (manuell hinzugefügt). */
-    var tandoorExtraCount by mutableStateOf(0)
+    var refreshing by mutableStateOf(false)
         private set
 
     /** Wird true, wenn das Gratis-Limit erreicht ist und der Kauf-Dialog erscheinen soll. */
@@ -61,21 +63,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Lädt, welche Rezepte bereits auf der Tandoor-Einkaufsliste stehen. */
+    /** Lädt alle offenen Artikel der Tandoor-Einkaufsliste (auch per Pull-to-Refresh). */
     fun refreshTandoorList() {
         viewModelScope.launch {
-            runCatching {
+            refreshing = true
+            try {
                 val t = tandoor()
                 val entries = t.getShoppingEntries().filter { !it.checked }
                 val names = t.getShoppingListRecipeNames(entries.mapNotNull { it.listRecipeId })
-                val recipes = entries
-                    .mapNotNull { e -> e.listRecipeId?.let { names[it] } }
-                    .distinct()
-                val extras = entries.count { it.listRecipeId == null || names[it.listRecipeId] == null }
-                recipes to extras
-            }.onSuccess { (recipes, extras) ->
-                onTandoorList = recipes
-                tandoorExtraCount = extras
+                onTandoorList = entries.map { e ->
+                    val unit = e.unit?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
+                    val qty = if (e.amount > 0) {
+                        listOfNotNull(amountFormat.format(e.amount), unit).joinToString(" ")
+                    } else null
+                    TandoorListItem(e.food, qty, e.listRecipeId?.let { names[it] })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status = "Liste konnte nicht geladen werden: ${e.message}"
+            } finally {
+                refreshing = false
             }
         }
     }

@@ -1,5 +1,6 @@
 package ch.wolffson.tandoor2bring
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -120,6 +123,54 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                     "Ziel-Liste: ${s.bringListName}",
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+        }
+
+        item {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text("Zugangsdaten teilen", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Zum schnellen Einrichten auf weiteren Geräten. Achtung: Der Code enthält " +
+                    "Token und Passwort – nur an Familienmitglieder senden.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            val context = LocalContext.current
+            val clipboard = LocalClipboardManager.current
+            OutlinedButton(
+                onClick = {
+                    val code = SettingsCodec.encode(current())
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            "Tandoor2Bring-Zugangsdaten – in der App unter Einstellungen " +
+                                "→ „Aus Zwischenablage importieren“ einfügen:\n$code"
+                        )
+                    }
+                    context.startActivity(Intent.createChooser(send, "Zugangsdaten senden"))
+                },
+                enabled = tandoorUrl.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Exportieren & senden")
+            }
+            OutlinedButton(
+                onClick = {
+                    val decoded = SettingsCodec.decode(clipboard.getText()?.text.orEmpty())
+                    if (decoded == null) {
+                        vm.status = "Kein gültiger Zugangsdaten-Code in der Zwischenablage."
+                    } else {
+                        tandoorUrl = decoded.tandoorUrl
+                        tandoorToken = decoded.tandoorToken
+                        bringEmail = decoded.bringEmail
+                        bringPassword = decoded.bringPassword
+                        vm.saveSettings(decoded)
+                        vm.status = "Zugangsdaten importiert und gespeichert."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Aus Zwischenablage importieren")
             }
         }
 
