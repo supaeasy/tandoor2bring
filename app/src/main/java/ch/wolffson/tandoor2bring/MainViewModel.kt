@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,9 +95,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         searchJob = viewModelScope.launch {
             delay(300) // Debounce, damit nicht jeder Tastendruck eine Anfrage auslöst
-            runCatching { tandoor().searchRecipes(q.trim()) }
-                .onSuccess { suggestions = it }
-                .onFailure { status = "Suche fehlgeschlagen: ${it.message}" }
+            try {
+                suggestions = tandoor().searchRecipes(q.trim())
+            } catch (e: CancellationException) {
+                // Absichtlicher Abbruch durch neuere Eingabe – kein Fehler
+                throw e
+            } catch (e: Exception) {
+                status = "Suche fehlgeschlagen: ${e.message}"
+            }
         }
     }
 
@@ -149,8 +155,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val amountFormat = DecimalFormat("0.##")
 
     private fun entrySpec(e: ShoppingEntry, recipeNames: Map<Int, String>): String {
+        // "-" wird in Tandoor als Platzhalter-Einheit verwendet und ausgeblendet
+        val unit = e.unit?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
         val qty = if (e.amount > 0) {
-            listOfNotNull(amountFormat.format(e.amount), e.unit).joinToString(" ")
+            listOfNotNull(amountFormat.format(e.amount), unit).joinToString(" ")
         } else null
         val recipe = e.listRecipeId?.let { recipeNames[it] }?.let { "für $it" }
         return listOfNotNull(qty, recipe).joinToString(" ")
