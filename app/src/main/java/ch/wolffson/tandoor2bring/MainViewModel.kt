@@ -35,11 +35,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var bringLists by mutableStateOf<List<BringShoppingList>>(emptyList())
         private set
 
+    /** Rezeptnamen, die aktuell auf der Tandoor-Einkaufsliste stehen. */
+    var onTandoorList by mutableStateOf<List<String>>(emptyList())
+        private set
+    /** Offene Einträge ohne Rezeptzuordnung (manuell hinzugefügt). */
+    var tandoorExtraCount by mutableStateOf(0)
+        private set
+
     init {
         viewModelScope.launch {
+            var refreshed = false
             repo.flow.collect {
                 settings = it
                 settingsLoaded = true
+                if (!refreshed && it.tandoorConfigured) {
+                    refreshed = true
+                    refreshTandoorList()
+                }
+            }
+        }
+    }
+
+    /** Lädt, welche Rezepte bereits auf der Tandoor-Einkaufsliste stehen. */
+    fun refreshTandoorList() {
+        viewModelScope.launch {
+            runCatching {
+                val t = tandoor()
+                val entries = t.getShoppingEntries().filter { !it.checked }
+                val names = t.getShoppingListRecipeNames()
+                val recipes = entries
+                    .mapNotNull { e -> e.listRecipeId?.let { names[it] } }
+                    .distinct()
+                val extras = entries.count { it.listRecipeId == null || names[it.listRecipeId] == null }
+                recipes to extras
+            }.onSuccess { (recipes, extras) ->
+                onTandoorList = recipes
+                tandoorExtraCount = extras
             }
         }
     }
@@ -104,6 +135,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 selected.clear()
                 status = "$ok Rezept(e) auf die Tandoor-Einkaufsliste gesetzt."
+                refreshTandoorList()
             } catch (e: Exception) {
                 status = "Fehler: ${e.message}"
             } finally {
@@ -170,6 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     append("$deleted Einträge in Tandoor gelöscht.")
                     if (deleteErrors > 0) append(" ($deleteErrors konnten nicht gelöscht werden)")
                 }
+                refreshTandoorList()
             } catch (e: Exception) {
                 status = "Fehler: ${e.message}"
             } finally {

@@ -99,6 +99,27 @@ fun SearchScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        if (vm.onTandoorList.isNotEmpty() || vm.tandoorExtraCount > 0) {
+            item {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text(
+                    "Bereits auf der Tandoor-Einkaufsliste",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            items(vm.onTandoorList, key = { "t$it" }) { name ->
+                Text("•  $name", style = MaterialTheme.typography.bodyLarge)
+            }
+            if (vm.tandoorExtraCount > 0) {
+                item {
+                    Text(
+                        "•  ${vm.tandoorExtraCount} Eintrag/Einträge ohne Rezept",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
         item {
             Spacer(Modifier.padding(2.dp))
             Button(

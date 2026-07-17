@@ -5,19 +5,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import okhttp3.FormBody
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 data class BringSession(val userUuid: String, val accessToken: String, val defaultListUuid: String)
@@ -44,11 +37,15 @@ class BringClient {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    private fun Request.Builder.bringHeaders(accessToken: String? = null): Request.Builder {
+    private fun Request.Builder.bringHeaders(session: BringSession? = null): Request.Builder {
         header("X-BRING-API-KEY", API_KEY)
         header("X-BRING-CLIENT", "android")
         header("X-BRING-CLIENT-SOURCE", "android")
-        if (accessToken != null) header("Authorization", "Bearer $accessToken")
+        header("X-BRING-COUNTRY", "DE")
+        if (session != null) {
+            header("Authorization", "Bearer ${session.accessToken}")
+            header("X-BRING-USER-UUID", session.userUuid)
+        }
         return this
     }
 
@@ -86,7 +83,7 @@ class BringClient {
         val req = Request.Builder()
             .url("$BASE/bringusers/${session.userUuid}/lists")
             .get()
-            .bringHeaders(session.accessToken)
+            .bringHeaders(session)
             .build()
         val o = call(req) ?: return emptyList()
         val lists = o["lists"] as? JsonArray ?: return emptyList()
@@ -98,26 +95,21 @@ class BringClient {
         }
     }
 
-    /** Fügt Artikel der Bring!-Liste hinzu; [BringItem.spec] erscheint als Notiz unter dem Artikel. */
+    /**
+     * Fügt Artikel der Bring!-Liste hinzu; [BringItem.spec] erscheint als Notiz unter dem Artikel.
+     * Nutzt den Einzel-Artikel-Endpunkt (PUT /v2/bringlists/{uuid} mit Form-Daten),
+     * denselben wie python-bring-api/Home Assistant.
+     */
     suspend fun saveItems(session: BringSession, listUuid: String, items: List<BringItem>) {
-        for (chunk in items.chunked(25)) {
-            val payload = buildJsonObject {
-                put("changes", buildJsonArray {
-                    for (item in chunk) {
-                        add(buildJsonObject {
-                            put("uuid", UUID.randomUUID().toString())
-                            put("itemId", item.name)
-                            put("spec", item.spec)
-                            put("operation", "TO_PURCHASE")
-                        })
-                    }
-                })
-                put("sender", "")
-            }
+        for (item in items) {
+            val form = FormBody.Builder()
+                .add("purchase", item.name)
+                .add("specification", item.spec)
+                .build()
             val req = Request.Builder()
-                .url("$BASE/v2/bringlists/$listUuid/items")
-                .put(payload.toString().toRequestBody("application/json".toMediaType()))
-                .bringHeaders(session.accessToken)
+                .url("$BASE/v2/bringlists/$listUuid")
+                .put(form)
+                .bringHeaders(session)
                 .build()
             call(req)
         }
