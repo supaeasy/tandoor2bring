@@ -176,16 +176,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val listUuid = s.bringListUuid.ifBlank { session.defaultListUuid }
                 if (listUuid.isBlank()) throw BringException("Keine Bring!-Liste gefunden")
 
-                // Gleiche Zutat aus mehreren Rezepten zusammenfassen, da Bring!
-                // pro Artikelname nur einen Eintrag (mit einer Notiz) führt.
-                val items = entries
-                    .groupBy { it.food.trim().lowercase() }
-                    .map { (_, group) ->
-                        BringItem(
-                            name = group.first().food.trim(),
-                            spec = group.joinToString(" | ") { entrySpec(it, recipeNames) }
-                        )
-                    }
+                // Jeder Tandoor-Eintrag wird einzeln übertragen, jeweils mit
+                // der Notiz, zu welchem Rezept er gehört.
+                val items = entries.map { e ->
+                    BringItem(name = e.food.trim(), spec = entrySpec(e, recipeNames))
+                }
 
                 bring.saveItems(session, listUuid, items)
 

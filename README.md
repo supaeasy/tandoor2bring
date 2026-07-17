@@ -7,9 +7,7 @@ Android-App, die [Tandoor Recipes](https://tandoor.dev) mit der [Bring!](https:/
 1. **Rezeptsuche mit Vorschlägen** – beim Tippen werden passende Rezepte aus der eigenen Tandoor-Datenbank vorgeschlagen.
 2. **Portionen wählen** – ausgewählte Rezepte lassen sich vor dem Übernehmen skalieren.
 3. **Tandoor-Einkaufsliste** – die ausgewählten Rezepte werden auf die Tandoor-Einkaufsliste gesetzt.
-4. **Übertragung zu Bring!** – alle Zutaten der Tandoor-Einkaufsliste werden in die Bring!-Liste geschrieben, jeweils mit der Notiz `Menge – für [Rezept]`. Anschließend werden die Einträge in Tandoor gelöscht.
-
-Gleiche Zutaten aus mehreren Rezepten werden zu einem Bring!-Artikel zusammengefasst (Bring! führt pro Artikel nur einen Eintrag); die Notizen werden dabei kombiniert.
+4. **Übertragung zu Bring!** – alle Zutaten der Tandoor-Einkaufsliste werden einzeln in die Bring!-Liste geschrieben, jeweils mit der Notiz `Menge – für [Rezept]`. Anschließend werden die Einträge in Tandoor gelöscht.
 
 ## Einrichtung
 
