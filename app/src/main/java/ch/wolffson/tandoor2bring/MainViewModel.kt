@@ -62,7 +62,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 val t = tandoor()
                 val entries = t.getShoppingEntries().filter { !it.checked }
-                val names = t.getShoppingListRecipeNames()
+                val names = t.getShoppingListRecipeNames(entries.mapNotNull { it.listRecipeId })
                 val recipes = entries
                     .mapNotNull { e -> e.listRecipeId?.let { names[it] } }
                     .distinct()
@@ -169,7 +169,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     status = "Die Tandoor-Einkaufsliste ist leer – nichts zu übertragen."
                     return@launch
                 }
-                val recipeNames = t.getShoppingListRecipeNames()
+                val recipeNames = t.getShoppingListRecipeNames(entries.mapNotNull { it.listRecipeId })
 
                 val bring = BringClient()
                 val session = bring.login(s.bringEmail, s.bringPassword)

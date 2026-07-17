@@ -115,18 +115,27 @@ class TandoorClient(baseUrl: String, private val token: String) {
         }
     }
 
-    /** Map: ShoppingListRecipe-ID -> Rezeptname, um Einträge ihrem Rezept zuzuordnen. */
-    suspend fun getShoppingListRecipeNames(): Map<Int, String> {
-        val el = call(builder("/api/shopping-list-recipe/").get().build())
+    /**
+     * Map: ShoppingListRecipe-ID -> Rezeptname für genau die übergebenen IDs.
+     * Der Listen-Endpunkt ist paginiert und enthält alle jemals angelegten
+     * Zuordnungen, daher werden die benötigten IDs einzeln abgerufen.
+     * Der Name steht je nach Fall in "name" (manuell) oder "recipe_data.name".
+     */
+    suspend fun getShoppingListRecipeNames(ids: Collection<Int>): Map<Int, String> {
         val map = mutableMapOf<Int, String>()
-        for (r in el.asItems()) {
-            val o = r.jsonObject
-            val id = o["id"]?.jsonPrimitive?.intOrNull ?: continue
-            val name = o["recipe_name"]?.jsonPrimitive?.contentOrNull
-                ?: o["name"]?.jsonPrimitive?.contentOrNull
-                ?: (o["recipe"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
-                ?: continue
-            map[id] = name
+        for (id in ids.distinct()) {
+            val name = try {
+                val o = call(builder("/api/shopping-list-recipe/$id/").get().build())
+                    ?.jsonObject ?: continue
+                o["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: (o["recipe_data"] as? JsonObject)?.get("name")
+                        ?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: (o["recipe"] as? JsonObject)?.get("name")
+                        ?.jsonPrimitive?.contentOrNull
+            } catch (e: TandoorException) {
+                null
+            }
+            if (name != null) map[id] = name
         }
         return map
     }

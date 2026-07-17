@@ -13,14 +13,34 @@ android {
         applicationId = "ch.wolffson.tandoor2bring"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+    }
+
+    // Gemeinsamer Signierschlüssel (liegt im Repo), damit jede CI-APK dieselbe
+    // Signatur trägt und Updates ohne Neuinstallation möglich sind.
+    val sharedKeystore = rootProject.file("signing/debug.keystore")
+    signingConfigs {
+        create("shared") {
+            storeFile = sharedKeystore
+            storePassword = "android"
+            keyAlias = "tandoor2bring"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            if (sharedKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("shared")
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (sharedKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("shared")
+            }
         }
     }
 

@@ -11,3 +11,5 @@ captures/
 *.apk
 *.aab
 *.keystore
+# Gemeinsamer Signierschlüssel für stabile APK-Signatur (nur Debug-Zwecke)
+!signing/debug.keystore
