@@ -119,7 +119,15 @@ class TandoorClient(baseUrl: String, private val token: String) {
      * Map: ShoppingListRecipe-ID -> Rezeptname für genau die übergebenen IDs.
      * Der Listen-Endpunkt ist paginiert und enthält alle jemals angelegten
      * Zuordnungen, daher werden die benötigten IDs einzeln abgerufen.
-     * Der Name steht je nach Fall in "name" (manuell) oder "recipe_data.name".
+     *
+     * Tandoors ShoppingListRecipe verknüpft die Zutat auf zwei verschiedene
+     * Arten mit ihrer Quelle, je nachdem, wie sie auf die Liste kam:
+     * - Direkt über ein Rezept ("Zur Einkaufsliste hinzufügen"): "recipe"-FK
+     *   gesetzt, Name steht in "recipe_data.name".
+     * - Über den Essensplan: "mealplan"-FK gesetzt, "recipe_data" bleibt leer,
+     *   der Name steckt stattdessen verschachtelt in "meal_plan_data.recipe_name"
+     *   (bzw. "meal_plan_data.recipe.name").
+     * "name" selbst ist nur bei manuell benannten Zuordnungen gesetzt.
      */
     suspend fun getShoppingListRecipeNames(ids: Collection<Int>): Map<Int, String> {
         val map = mutableMapOf<Int, String>()
@@ -127,10 +135,13 @@ class TandoorClient(baseUrl: String, private val token: String) {
             val name = try {
                 val o = call(builder("/api/shopping-list-recipe/$id/").get().build())
                     ?.jsonObject ?: continue
+                val mealPlanData = o["meal_plan_data"] as? JsonObject
                 o["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                     ?: (o["recipe_data"] as? JsonObject)?.get("name")
                         ?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                    ?: (o["recipe"] as? JsonObject)?.get("name")
+                    ?: mealPlanData?.get("recipe_name")
+                        ?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: (mealPlanData?.get("recipe") as? JsonObject)?.get("name")
                         ?.jsonPrimitive?.contentOrNull
             } catch (e: TandoorException) {
                 null

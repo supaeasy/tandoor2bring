@@ -13,8 +13,8 @@ android {
         applicationId = "ch.wolffson.tandoor2bring"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.2.0"
+        versionCode = 9
+        versionName = "1.2.1"
     }
 
     // "personal": unbegrenzte Variante für den Eigengebrauch (bisherige App-ID,
