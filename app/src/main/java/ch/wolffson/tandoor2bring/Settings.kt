@@ -32,12 +32,14 @@ class SettingsRepo(private val context: Context) {
         val BRING_LIST_NAME = stringPreferencesKey("bring_list_name")
     }
 
+    // Token und Passwort werden verschlüsselt abgelegt (siehe CryptoBox) - alles
+    // andere hier ist keine echte Zugangsdaten-Information (URL/E-Mail/Listenname).
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
             tandoorUrl = p[Keys.TANDOOR_URL] ?: "",
-            tandoorToken = p[Keys.TANDOOR_TOKEN] ?: "",
+            tandoorToken = CryptoBox.decrypt(p[Keys.TANDOOR_TOKEN] ?: ""),
             bringEmail = p[Keys.BRING_EMAIL] ?: "",
-            bringPassword = p[Keys.BRING_PASSWORD] ?: "",
+            bringPassword = CryptoBox.decrypt(p[Keys.BRING_PASSWORD] ?: ""),
             bringListUuid = p[Keys.BRING_LIST_UUID] ?: "",
             bringListName = p[Keys.BRING_LIST_NAME] ?: ""
         )
@@ -46,9 +48,9 @@ class SettingsRepo(private val context: Context) {
     suspend fun save(s: AppSettings) {
         context.dataStore.edit { p ->
             p[Keys.TANDOOR_URL] = s.tandoorUrl.trim().trimEnd('/')
-            p[Keys.TANDOOR_TOKEN] = s.tandoorToken.trim()
+            p[Keys.TANDOOR_TOKEN] = CryptoBox.encrypt(s.tandoorToken.trim())
             p[Keys.BRING_EMAIL] = s.bringEmail.trim()
-            p[Keys.BRING_PASSWORD] = s.bringPassword
+            p[Keys.BRING_PASSWORD] = CryptoBox.encrypt(s.bringPassword)
             p[Keys.BRING_LIST_UUID] = s.bringListUuid
             p[Keys.BRING_LIST_NAME] = s.bringListName
         }

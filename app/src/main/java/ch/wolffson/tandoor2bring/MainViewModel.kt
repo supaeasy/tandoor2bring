@@ -208,23 +208,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     BringItem(name = e.food.trim(), spec = entrySpec(e, recipeNames))
                 }
 
-                bring.saveItems(session, listUuid, items)
+                // saveItems bricht bei einem einzelnen fehlgeschlagenen Artikel nicht
+                // ab, sondern meldet zurück, welche wirklich angekommen sind - nur
+                // deren Tandoor-Einträge werden gelöscht. Sonst würden bereits
+                // übertragene Artikel bei einem erneuten Versuch doppelt in Bring
+                // landen, weil in Tandoor nichts gelöscht wurde.
+                val succeededIndices = bring.saveItems(session, listUuid, items).toSet()
+                val bringErrors = entries.size - succeededIndices.size
 
                 var deleted = 0
                 var deleteErrors = 0
-                for (e in entries) {
+                val transferredEntries = entries.filterIndexed { index, _ -> index in succeededIndices }
+                for (e in transferredEntries) {
                     runCatching { t.deleteShoppingEntry(e.id) }
                         .onSuccess { deleted++ }
                         .onFailure { deleteErrors++ }
                 }
 
-                val recipeCount = entries.mapNotNull { it.listRecipeId }
-                    .distinct().size.coerceAtLeast(1)
+                val recipeCount = transferredEntries.mapNotNull { it.listRecipeId }
+                    .distinct().size.coerceAtLeast(if (transferredEntries.isEmpty()) 0 else 1)
                 FeatureGate.recordTransfer(getApplication(), recipeCount)
 
                 status = buildString {
-                    append("${items.size} Artikel zu Bring! übertragen, ")
+                    append("${succeededIndices.size} Artikel zu Bring! übertragen, ")
                     append("$deleted Einträge in Tandoor gelöscht.")
+                    if (bringErrors > 0) append(" ($bringErrors Artikel konnten nicht zu Bring! übertragen werden)")
                     if (deleteErrors > 0) append(" ($deleteErrors konnten nicht gelöscht werden)")
                 }
                 refreshTandoorList()
