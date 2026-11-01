@@ -107,8 +107,8 @@ class ShopParsersTest {
         assertTrue(entries.any { it.name == "HiPP Bio Spaghetti Bolognese" })
 
         val onions = LidlSortiment.rank(entries, "Zwiebeln", 3).map { it.name }
-        // Ganzes Wort vor Wortstamm ("Zwieback") vor Treffer mitten im Wort
-        assertEquals(listOf("Schweizer Zwiebeln gelb", "HUG Zwieback Original", "Lauchzwiebeln"), onions)
+        // Ganzes Wort am Wortanfang vor Treffern mitten im Wort, "Zwieback" passt nicht ("zwiebe")
+        assertEquals(listOf("Schweizer Zwiebeln gelb", "Lauchzwiebeln", "Chirat Silberzwiebeln"), onions)
         assertEquals(listOf("Spaghetti", "Barilla Spaghetti No. 5"), LidlSortiment.rank(entries, "Spaghetti", 2).map { it.name })
         assertTrue(LidlSortiment.rank(entries, "Basmati Reis", 5).isEmpty())
     }

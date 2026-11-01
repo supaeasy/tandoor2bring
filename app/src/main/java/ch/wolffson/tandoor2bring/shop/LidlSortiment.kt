@@ -43,7 +43,7 @@ class LidlSortiment {
         /**
          * Produkte, deren Name alle Wörter des Begriffs enthält (Endungen abgeschnitten
          * wie bei [QueryMatch]). Vorne stehen Namen mit dem ganzen Wort am Wortanfang
-         * ("Zwiebeln gelb"), dann mit dem Wortstamm am Wortanfang ("Zwieback"), dann
+         * ("Zwiebeln gelb"), dann mit dem Wortstamm am Wortanfang ("Zwiebel"), dann
          * mitten im Wort ("Silberzwiebeln"); bei Gleichstand kurze Namen zuerst.
          */
         fun rank(entries: List<Entry>, query: String, limit: Int): List<Entry> {
