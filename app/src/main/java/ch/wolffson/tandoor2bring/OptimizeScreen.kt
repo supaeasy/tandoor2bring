@@ -60,7 +60,7 @@ fun OptimizeScreen(
         item {
             Text(
                 "Sucht für jeden Artikel der Bring!-Liste${listName.takeIf { it.isNotBlank() }?.let { " „$it“" } ?: ""} " +
-                    "die Angebote bei Aligro, Migros, Aldi, Lidl und Coop, lässt die Treffer von " +
+                    "die Angebote bei Aligro, Migros, Aldi, Lidl, Denner und Coop, lässt die Treffer von " +
                     (if (useApi) "Qwen" else "Claude") + " " +
                     "beurteilen und schreibt Laden, Produkt und Preis als Notiz zurück.",
                 style = MaterialTheme.typography.bodyMedium,

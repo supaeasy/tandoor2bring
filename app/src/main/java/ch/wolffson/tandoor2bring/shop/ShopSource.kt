@@ -8,6 +8,7 @@ enum class Shop(val label: String, val code: Char) {
     MIGROS("Migros", 'M'),
     ALDI("Aldi", 'D'),
     LIDL("Lidl", 'L'),
+    DENNER("Denner", 'N'),
     COOP("Coop", 'C')
 }
 

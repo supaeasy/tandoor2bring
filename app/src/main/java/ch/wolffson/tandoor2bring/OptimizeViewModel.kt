@@ -22,6 +22,7 @@ import ch.wolffson.tandoor2bring.shop.AldiSource
 import ch.wolffson.tandoor2bring.shop.AligroSource
 import ch.wolffson.tandoor2bring.shop.Candidate
 import ch.wolffson.tandoor2bring.shop.CoopSource
+import ch.wolffson.tandoor2bring.shop.DennerSource
 import ch.wolffson.tandoor2bring.shop.LidlSource
 import ch.wolffson.tandoor2bring.shop.MigrosSource
 import ch.wolffson.tandoor2bring.shop.QueryMatch
@@ -77,7 +78,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun sources(): List<ShopSource> =
-        listOf(AligroSource(), MigrosSource(), AldiSource(), LidlSource(), CoopSource())
+        listOf(AligroSource(), MigrosSource(), AldiSource(), LidlSource(), DennerSource(), CoopSource())
 
     /** Meldung für den Benutzer, kein Fehler (z. B. leere Liste). */
     private class Notice(message: String) : Exception(message)

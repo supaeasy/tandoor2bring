@@ -1,0 +1,837 @@
+{
+ "items": [
+  {
+   "sku": "d65f2304-067e-4c63-901f-50e1bb2e7ed7",
+   "price": 1.7,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1006140",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1.7",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "false",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "IP-SUISSE Zwiebeln ",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "per kg",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/ip-suisse-zwiebeln~p1006140?variant=d65f2304-067e-4c63-901f-50e1bb2e7ed7",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1680645600",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1 unit.kg",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "e82200ed-10db-4555-a820-b6b21cce2c12",
+   "price": 1.2,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1006139",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1.2",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "false",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "IP-SUISSE Zwiebeln",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "500 g",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/ip-suisse-zwiebeln~p1006139?variant=e82200ed-10db-4555-a820-b6b21cce2c12",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1680645600",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "0.5 unit.g",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "d4b3afac-253f-4df5-8ec3-f8ccd7363655",
+   "price": 6.95,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1028448",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "6.95",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "true",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "Coca-Cola Classic",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "6 x 1,5 Liter",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/coca-cola-classic~p1028448?variant=d4b3afac-253f-4df5-8ec3-f8ccd7363655",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "statt 14.35",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1793244407",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1793746800",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1.5 Liter",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "a83b44ed-dea4-48a0-bf84-bcef089fdd33",
+   "price": 1.95,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1100997",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1.95",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "false",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "Boucherie Rolli Rahmblutwurst",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "Schweiz, ca. 250 g, per 100 g",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/boucherie-rolli-rahmblutwurst~p1100997?variant=a83b44ed-dea4-48a0-bf84-bcef089fdd33",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1788386400",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "0.25 unit.g",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "3366b926-a62d-465c-a233-6c013f9b39db",
+   "price": 2.15,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1023919",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "2.15",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "false",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "EnerBiO Dinkel-Spaghetti ",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "500 g",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/enerbio-dinkel-spaghetti~p1023919?variant=3366b926-a62d-465c-a233-6c013f9b39db",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1753221600",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "0.5 unit.g",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "562a69fe-bb8f-41bc-b0b5-589ae3fe2a5f",
+   "price": 2.15,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1023919",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "2.15",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "false",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "EnerBiO Dinkel-Spaghetti ",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "500 g",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/enerbio-dinkel-spaghetti~p1023919?variant=562a69fe-bb8f-41bc-b0b5-589ae3fe2a5f",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1788904800",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "0.5 unit.g",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  },
+  {
+   "sku": "d4b3afac-253f-4df5-8ec3-f8ccd7363655",
+   "price": 6.95,
+   "itemType": "PRODUCT",
+   "trackingCode": "",
+   "attributeInfo": [
+    {
+     "attributeName": "articleId",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "9999999",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "price",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "6.95",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "has_discount",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "true",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "name",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "Coca-Cola Light",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "nameSubline",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "6 x 1,5 Liter",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "itemUrl",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "/de/aktionen/coca-cola-classic~p1028448?variant=d4b3afac-253f-4df5-8ec3-f8ccd7363655",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "insteadPriceText",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "statt 14.35",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionFrom",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1893456000",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "promotionTo",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1894000000",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "attributeName": "content_size_text",
+     "attributeLabel": "",
+     "attributeType": "",
+     "vals": [
+      {
+       "value": "1.5 Liter",
+       "label": ""
+      }
+     ]
+    }
+   ],
+   "displayInfo": {}
+  }
+ ]
+}

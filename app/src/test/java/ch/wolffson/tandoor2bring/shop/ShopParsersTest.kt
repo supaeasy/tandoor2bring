@@ -124,6 +124,29 @@ class ShopParsersTest {
     }
 
     @Test
+    fun dennerWeightPricesPromosAndDuplicates() {
+        // 01.11.2026; die Fixture enthält eine Aktion ab 2030 und einen doppelten Artikel
+        val hits = DennerSource.parseSearch(fixture("denner-search.json"), nowSeconds = 1793500000)
+        assertEquals(
+            listOf("IP-SUISSE Zwiebeln", "IP-SUISSE Zwiebeln", "Coca-Cola Classic", "Boucherie Rolli Rahmblutwurst", "EnerBiO Dinkel-Spaghetti"),
+            hits.map { it.title }
+        )
+        val (perKg, bag, cola, sausage) = hits
+        assertEquals(1.70, perKg.price, 0.001)
+        assertTrue(perKg.looseWeight)
+        assertEquals(Quantity(1000.0, BaseUnit.G), perKg.size)
+        assertEquals("https://www.denner.ch/de/aktionen/ip-suisse-zwiebeln~p1006140", perKg.url)
+        assertFalse(bag.looseWeight)
+        assertEquals(Quantity(500.0, BaseUnit.G), bag.size)
+        assertEquals(14.35, cola.regularPrice!!, 0.001)
+        assertTrue(cola.isPromo)
+        assertEquals("2026-11-03", cola.promoUntil)
+        assertEquals(Quantity(9000.0, BaseUnit.ML), cola.size)
+        assertTrue(sausage.looseWeight)
+        assertEquals(Quantity(100.0, BaseUnit.G), sausage.size)
+    }
+
+    @Test
     fun simplifiedQueryDropsAdjectives() {
         assertEquals("Zwiebeln", QueryMatch.simplified("gelbe Zwiebeln"))
         assertEquals("Zwiebeln", QueryMatch.simplified("Gelbe Zwiebeln"))
