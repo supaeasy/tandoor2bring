@@ -180,11 +180,9 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     private fun failureNote(items: List<SessionItem>, errors: Map<Shop, String>): String {
         val affected = items.filter { it.failedShops.isNotEmpty() }
         if (affected.isEmpty()) return ""
-        return "
-⚠ Bei ${affected.size} Artikeln waren Läden nicht erreichbar: " +
+        return "\n⚠ Bei ${affected.size} Artikeln waren Läden nicht erreichbar: " +
             affected.joinToString("; ") { i -> "${i.name} (${i.failedShops.joinToString { it.label }})" } +
-            ". „Fehlgeschlagene nachladen“ versucht es nochmals.
-Grund: " +
+            ". „Fehlgeschlagene nachladen“ versucht es nochmals.\nGrund: " +
             errors.entries.joinToString("; ") { "${it.key.label}: ${it.value}" }
     }
 
