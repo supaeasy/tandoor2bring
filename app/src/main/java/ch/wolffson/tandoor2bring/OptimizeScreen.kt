@@ -212,13 +212,6 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
                 "Fahrzeit ${plan.driveMinutes.roundToInt()} Min., insgesamt ca. ${plan.totalMinutes.roundToInt()} Min." +
                     if (estimated) " (geschätzt, Routendienst nicht erreichbar)" else ""
             )
-            plan.migrosOnlyPayNow?.let {
-                Text(
-                    "Zum Vergleich alles bei Migros: CHF ${BringNote.chf(it)}" +
-                        if (plan.migrosOnlyMissing > 0) " (${plan.migrosOnlyMissing} Artikel dort nicht gefunden)" else "",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
             val best = plan.variants.firstOrNull()
             if (best != null && plan.variants.size > 1) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -231,6 +224,23 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
                             " → insgesamt CHF ${BringNote.chf(v.cost - best.cost)} schlechter",
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+            }
+            if (best != null && (plan.singleShops.isNotEmpty() || plan.shopsWithoutHits.isNotEmpty())) {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("Alles in einem Laden", style = MaterialTheme.typography.labelMedium)
+                plan.singleShops.forEach { v ->
+                    val diff = v.cost - best.cost
+                    Text(
+                        "${v.stops.single().label}: CHF ${BringNote.chf(v.payNow)}, " +
+                            "${v.totalMinutes.roundToInt()} Min." +
+                            (if (v.missing > 0) ", ${v.missing} fehlen" else "") +
+                            if (diff < 0.005) " → gewählt" else " → insgesamt CHF ${BringNote.chf(diff)} schlechter",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                plan.shopsWithoutHits.forEach { shop ->
+                    Text("${shop.label}: keine passenden Treffer", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

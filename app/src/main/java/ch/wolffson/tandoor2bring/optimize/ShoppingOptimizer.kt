@@ -72,11 +72,12 @@ data class ShoppingPlan(
     val payNow: Double,
     val driveMinutes: Double,
     val totalMinutes: Double,
-    /** Kosten und fehlende Artikel, wenn alles bei Migros gekauft würde (zum Vergleich). */
-    val migrosOnlyPayNow: Double?,
-    val migrosOnlyMissing: Int,
     /** Die günstigsten Kombinationen, beginnend mit der gewählten. */
-    val variants: List<Variant> = emptyList()
+    val variants: List<Variant> = emptyList(),
+    /** Zum Vergleich: der ganze Warenkorb in je einem einzigen Laden, günstigster zuerst. */
+    val singleShops: List<Variant> = emptyList(),
+    /** Läden ohne einen einzigen passenden Treffer. */
+    val shopsWithoutHits: List<Shop> = emptyList()
 )
 
 /** Fahrzeiten in Minuten; `null` steht für den Startort (zu Hause). */
@@ -207,16 +208,15 @@ class ShoppingOptimizer(private val config: OptimizerConfig = OptimizerConfig())
                 ?.takeIf { chosen == null || it.payNow < chosen.payNow - 0.005 }
             Assignment(item, chosen, elsewhere)
         }
-        val migros = items.map { bestIn(it, setOf(Shop.MIGROS)) }
         return ShoppingPlan(
             stops = best.stops,
             assignments = assignments,
             payNow = assignments.sumOf { it.purchase?.payNow ?: 0.0 },
             driveMinutes = bestDrive,
             totalMinutes = best.totalMinutes,
-            migrosOnlyPayNow = migros.filterNotNull().takeIf { it.isNotEmpty() }?.sumOf { it.payNow },
-            migrosOnlyMissing = migros.count { it == null },
-            variants = variants.take(4).map { it.first }
+            variants = variants.take(4).map { it.first },
+            singleShops = variants.map { it.first }.filter { it.stops.size == 1 },
+            shopsWithoutHits = available.filter { it !in shops }
         )
     }
 
