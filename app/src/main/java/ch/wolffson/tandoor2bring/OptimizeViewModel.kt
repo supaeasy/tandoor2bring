@@ -80,7 +80,9 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 val listUuid = s.bringListUuid.ifBlank { bs.defaultListUuid }
                 val items = bring.getItems(bs, listUuid)
                 if (items.isEmpty()) {
-                    status = "Die Bring!-Liste ist leer."
+                    val name = s.bringListName.takeIf { s.bringListUuid.isNotBlank() } ?: "Standardliste"
+                    status = "Die Bring!-Liste „$name“ enthält keine offenen Artikel. " +
+                        "Andere Liste? In den Einstellungen unter „Ziel-Liste“ wählen."
                     return@launch
                 }
 

@@ -33,6 +33,23 @@ class BringClient {
         private const val API_KEY = "cof4Nc6D8saplXjE3h3HXqHH8m7VU2i1Gs0g85Sp"
         private const val MAX_ATTEMPTS = 3
         private const val RETRY_DELAY_MS = 500L
+
+        /**
+         * Artikel aus `GET /v2/bringlists/{uuid}`. Bring! liefert je nach API-Stand
+         * `{"items":{"purchase":[{"itemId":…}]}}` (aktuell) oder `{"purchase":[{"name":…}]}`
+         * (älter) - beide Formen werden gelesen.
+         */
+        fun parseItems(o: JsonObject): List<BringItem> {
+            val purchase = (o["items"] as? JsonObject)?.get("purchase") as? JsonArray
+                ?: o["purchase"] as? JsonArray
+                ?: return emptyList()
+            return purchase.mapNotNull { p ->
+                val po = p as? JsonObject ?: return@mapNotNull null
+                val name = (po["itemId"] ?: po["name"])?.jsonPrimitive?.contentOrNull
+                    ?: return@mapNotNull null
+                BringItem(name, po["specification"]?.jsonPrimitive?.contentOrNull ?: "")
+            }
+        }
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -126,13 +143,7 @@ class BringClient {
             .get()
             .bringHeaders(session)
             .build()
-        val o = call(req) ?: return emptyList()
-        val purchase = o["purchase"] as? JsonArray ?: return emptyList()
-        return purchase.mapNotNull { p ->
-            val po = p.jsonObject
-            val name = po["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-            BringItem(name, po["specification"]?.jsonPrimitive?.contentOrNull ?: "")
-        }
+        return parseItems(call(req) ?: return emptyList())
     }
 
     /**
