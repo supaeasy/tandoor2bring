@@ -94,6 +94,7 @@ class ShoppingOptimizerTest {
         assertEquals(listOf(Shop.MIGROS, Shop.LIDL), plan.singleShops.map { it.stops.single() })
         assertEquals(1.75 + 2.90, plan.singleShops[0].payNow, 0.001)
         assertEquals(1, plan.singleShops[1].missing)
+        assertEquals(2, plan.findable)
         assertEquals(listOf(Shop.ALIGRO, Shop.ALDI, Shop.DENNER, Shop.COOP), plan.shopsWithoutHits)
     }
 

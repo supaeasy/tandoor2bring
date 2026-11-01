@@ -196,7 +196,12 @@ fun OptimizeScreen(
                     enabled = !vm.busy,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) { Text("4. In Bring! schreiben") }
-                TextButton(onClick = vm::reset, modifier = Modifier.padding(bottom = 16.dp)) { Text("Verwerfen") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 16.dp)) {
+                    TextButton(onClick = vm::reset) { Text("Verwerfen") }
+                    TextButton(onClick = { vm.analysisIntent()?.let { context.startActivity(it) } }) {
+                        Text("Analyse-Daten teilen")
+                    }
+                }
             }
         }
     }
@@ -209,8 +214,9 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
             Text("Total CHF ${BringNote.chf(plan.payNow)}", style = MaterialTheme.typography.titleLarge)
             Text("Tour: Start → ${plan.stops.joinToString(" → ") { it.label }} → zurück")
             Text(
-                "Fahrzeit ${plan.driveMinutes.roundToInt()} Min., insgesamt ca. ${plan.totalMinutes.roundToInt()} Min." +
-                    if (estimated) " (geschätzt, Routendienst nicht erreichbar)" else ""
+                "Fahrzeit ${plan.driveMinutes.roundToInt()} Min. + Einkaufen " +
+                    "${(plan.totalMinutes - plan.driveMinutes).roundToInt()} Min. = ca. ${plan.totalMinutes.roundToInt()} Min." +
+                    if (estimated) " (Fahrzeit geschätzt, Routendienst nicht erreichbar)" else ""
             )
             val best = plan.variants.firstOrNull()
             if (best != null && plan.variants.size > 1) {
@@ -232,9 +238,9 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
                 plan.singleShops.forEach { v ->
                     val diff = v.cost - best.cost
                     Text(
-                        "${v.stops.single().label}: CHF ${BringNote.chf(v.payNow)}, " +
+                        "${v.stops.single().label}: CHF ${BringNote.chf(v.payNow)} für " +
+                            "${plan.findable - v.missing} von ${plan.findable} Artikeln, " +
                             "${v.totalMinutes.roundToInt()} Min." +
-                            (if (v.missing > 0) ", ${v.missing} fehlen" else "") +
                             if (diff < 0.005) " → gewählt" else " → insgesamt CHF ${BringNote.chf(diff)} schlechter",
                         style = MaterialTheme.typography.bodySmall
                     )

@@ -77,7 +77,9 @@ data class ShoppingPlan(
     /** Zum Vergleich: der ganze Warenkorb in je einem einzigen Laden, günstigster zuerst. */
     val singleShops: List<Variant> = emptyList(),
     /** Läden ohne einen einzigen passenden Treffer. */
-    val shopsWithoutHits: List<Shop> = emptyList()
+    val shopsWithoutHits: List<Shop> = emptyList(),
+    /** Artikel mit mindestens einem passenden Treffer in irgendeinem Laden. */
+    val findable: Int = 0
 )
 
 /** Fahrzeiten in Minuten; `null` steht für den Startort (zu Hause). */
@@ -216,7 +218,8 @@ class ShoppingOptimizer(private val config: OptimizerConfig = OptimizerConfig())
             totalMinutes = best.totalMinutes,
             variants = variants.take(4).map { it.first },
             singleShops = variants.map { it.first }.filter { it.stops.size == 1 },
-            shopsWithoutHits = available.filter { it !in shops }
+            shopsWithoutHits = available.filter { it !in shops },
+            findable = findable.size
         )
     }
 

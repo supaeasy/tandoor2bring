@@ -6,6 +6,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import java.util.Locale
 
 /**
@@ -95,6 +97,13 @@ object JudgeProtocol {
         )
         return json.encodeToString(request)
     }
+
+    /** Anfrage samt Urteil in einer Datei - zum Nachvollziehen schlechter Treffer. */
+    fun buildAnalysis(session: OptimizeSession, reply: Reply): String =
+        json.encodeToString(buildJsonObject {
+            put("anfrage", json.parseToJsonElement(buildRequest(session)))
+            put("antwort", json.encodeToJsonElement(reply))
+        })
 
     /** Liest die Antwort, auch wenn sie in Text oder einen ```json-Block eingebettet ist. */
     fun parseReply(text: String): Reply {

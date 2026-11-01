@@ -53,6 +53,16 @@ class JudgeProtocolTest {
     }
 
     @Test
+    fun analysisContainsCandidatesAndVerdict() {
+        val reply = JudgeProtocol.Reply(listOf(JudgeProtocol.ReplyItem(1, "haltbar", listOf(JudgeProtocol.ReplyMatch("1A1", 4)))))
+        val analysis = JudgeProtocol.buildAnalysis(session, reply)
+        assertTrue(analysis.contains("\"anfrage\""))
+        assertTrue(analysis.contains("Chicken Tikka Masala"))
+        assertTrue(analysis.contains("\"antwort\""))
+        assertTrue(analysis.contains("\"qualitaet\": 4"))
+    }
+
+    @Test
     fun sessionSurvivesRoundTrip() {
         assertEquals(session, OptimizeSession.decode(session.encode()))
         val withFailures = session.copy(items = session.items.map { it.copy(failedShops = listOf(Shop.ALIGRO, Shop.COOP)) })

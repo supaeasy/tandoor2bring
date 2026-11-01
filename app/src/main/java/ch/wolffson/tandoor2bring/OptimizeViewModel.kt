@@ -52,6 +52,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SettingsRepo(app)
     private val sessionFile = File(app.filesDir, "optimizer-session.json")
     private val shareFile = File(File(app.cacheDir, "shared"), "einkauf-anfrage.json")
+    private val analysisFile = File(File(app.cacheDir, "shared"), "einkauf-analyse.json")
     private val terms = SearchTerms(File(app.filesDir, "search-terms.json"))
 
     var busy by mutableStateOf(false)
@@ -178,6 +179,8 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Urteil anwenden: Fahrzeiten holen und Laden-Kombination berechnen. */
     private suspend fun planFrom(current: OptimizeSession, reply: JudgeProtocol.Reply) {
+        analysisFile.parentFile?.mkdirs()
+        analysisFile.writeText(JudgeProtocol.buildAnalysis(current, reply))
         val judged = JudgeProtocol.judge(current, reply)
         if (judged.none { it.matches.isNotEmpty() }) {
             throw Notice("Die Antwort enthält keine passenden Treffer – richtige Antwort kopiert?")
@@ -309,17 +312,26 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Teilen-Intent mit der Anfrage als Datei (für die Claude-App / das Cowork-Projekt). */
-    fun shareIntent(): Intent? {
-        if (!shareFile.exists()) return null
+    fun shareIntent(): Intent? = fileIntent(
+        shareFile, "Einkaufs-Anfrage von tandoor2bring – bitte gemäss Projektanweisung beurteilen.", "Anfrage teilen"
+    )
+
+    /** Treffer aller Läden plus Urteil des LLM, um schlechte Suchergebnisse zu untersuchen. */
+    fun analysisIntent(): Intent? = fileIntent(
+        analysisFile, "Einkaufs-Optimierer von tandoor2bring: Suchtreffer und Urteil zur Analyse.", "Analyse-Daten teilen"
+    )
+
+    private fun fileIntent(file: File, text: String, title: String): Intent? {
+        if (!file.exists()) return null
         val ctx = getApplication<Application>()
-        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", shareFile)
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, "Einkaufs-Anfrage von tandoor2bring – bitte gemäss Projektanweisung beurteilen.")
+            putExtra(Intent.EXTRA_TEXT, text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(send, "Anfrage teilen")
+        return Intent.createChooser(send, title)
     }
 
     fun requestText(): String? = shareFile.takeIf { it.exists() }?.readText()
