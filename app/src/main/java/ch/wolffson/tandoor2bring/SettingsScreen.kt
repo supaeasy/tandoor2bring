@@ -45,6 +45,10 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
     var meatBonus by remember(vm.settingsLoaded) { mutableStateOf(number(s.aligroMeatBonusPercent)) }
     var stopMinutes by remember(vm.settingsLoaded) { mutableStateOf(number(s.stopMinutes)) }
     var aligroStopMinutes by remember(vm.settingsLoaded) { mutableStateOf(number(s.aligroStopMinutes)) }
+    var llmUseApi by remember(vm.settingsLoaded) { mutableStateOf(s.llmUseApi) }
+    var llmBaseUrl by remember(vm.settingsLoaded) { mutableStateOf(s.llmBaseUrl) }
+    var llmApiKey by remember(vm.settingsLoaded) { mutableStateOf(s.llmApiKey) }
+    var llmModel by remember(vm.settingsLoaded) { mutableStateOf(s.llmModel) }
 
     fun current() = s.copy(
         tandoorUrl = tandoorUrl,
@@ -57,7 +61,11 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
         chfPerHour = chfPerHour.toDoubleOrNull() ?: s.chfPerHour,
         aligroMeatBonusPercent = meatBonus.toDoubleOrNull() ?: s.aligroMeatBonusPercent,
         stopMinutes = stopMinutes.toDoubleOrNull() ?: s.stopMinutes,
-        aligroStopMinutes = aligroStopMinutes.toDoubleOrNull() ?: s.aligroStopMinutes
+        aligroStopMinutes = aligroStopMinutes.toDoubleOrNull() ?: s.aligroStopMinutes,
+        llmUseApi = llmUseApi,
+        llmBaseUrl = llmBaseUrl,
+        llmApiKey = llmApiKey,
+        llmModel = llmModel
     )
 
     LazyColumn(
@@ -238,6 +246,70 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                         "zum Zeitwert kosten. Der Fleisch-Bonus bevorzugt Aligro bei Fleisch.",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+        }
+
+        if (ShopOptimizerGate.enabled) {
+            item {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("LLM (beurteilt die Treffer)", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { llmUseApi = true },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = llmUseApi, onClick = { llmUseApi = true })
+                    Text("Eigener Server (z. B. Qwen), automatisch")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { llmUseApi = false },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = !llmUseApi, onClick = { llmUseApi = false })
+                    Text("Claude Cowork, manuell teilen und einfügen")
+                }
+                if (llmUseApi) {
+                    OutlinedTextField(
+                        value = llmBaseUrl,
+                        onValueChange = { llmBaseUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Server-Adresse (z. B. http://192.168.1.20:8000/v1)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = llmApiKey,
+                        onValueChange = { llmApiKey = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("API-Key (leer lassen, falls keiner nötig)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = llmModel,
+                        onValueChange = { llmModel = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Modell") },
+                        singleLine = true
+                    )
+                    OutlinedButton(
+                        onClick = { vm.loadLlmModels(llmBaseUrl, llmApiKey) },
+                        enabled = !vm.busy && llmBaseUrl.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Verbindung testen & Modelle laden") }
+                    vm.llmModels.forEach { m ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { llmModel = m },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = llmModel == m, onClick = { llmModel = m })
+                            Text(m, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text(
+                        "Jeder Server mit OpenAI-kompatibler Schnittstelle (vLLM, Ollama, LM Studio …). " +
+                            "Der Key wird verschlüsselt auf dem Gerät gespeichert.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
 

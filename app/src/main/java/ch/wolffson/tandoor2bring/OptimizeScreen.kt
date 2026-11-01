@@ -32,7 +32,14 @@ import ch.wolffson.tandoor2bring.optimize.ShoppingPlan
 import kotlin.math.roundToInt
 
 @Composable
-fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier = Modifier) {
+fun OptimizeScreen(
+    vm: OptimizeViewModel,
+    listName: String,
+    /** true: Qwen über den eigenen LLM-Server, false: manuelle Übergabe an Claude Cowork. */
+    useApi: Boolean,
+    apiConfigured: Boolean,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val session = vm.session
@@ -53,22 +60,39 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
         item {
             Text(
                 "Sucht für jeden Artikel der Bring!-Liste${listName.takeIf { it.isNotBlank() }?.let { " „$it“" } ?: ""} " +
-                    "die Angebote bei Aligro, Migros, Aldi, Lidl und Coop, lässt die Treffer von Claude " +
+                    "die Angebote bei Aligro, Migros, Aldi, Lidl und Coop, lässt die Treffer von " +
+                    (if (useApi) "Qwen" else "Claude") + " " +
                     "beurteilen und schreibt Laden, Produkt und Preis als Notiz zurück.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
 
-        item {
-            Button(
-                onClick = vm::collect,
-                enabled = !vm.busy,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (session == null) "1. Preise sammeln" else "1. Preise neu sammeln") }
+        if (useApi) {
+            item {
+                Button(
+                    onClick = vm::optimizeAuto,
+                    enabled = !vm.busy && apiConfigured,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Einkauf optimieren") }
+                if (!apiConfigured) {
+                    Text(
+                        "Zuerst in den Einstellungen unter „LLM“ Serveradresse und Modell eintragen.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        } else {
+            item {
+                Button(
+                    onClick = vm::collect,
+                    enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (session == null) "1. Preise sammeln" else "1. Preise neu sammeln") }
+            }
         }
 
-        if (session != null) {
+        if (session != null && !useApi) {
             item {
                 Text(
                     "Stand: ${session.items.size} Artikel, ${session.items.sumOf { it.candidates.size }} Treffer " +
@@ -133,7 +157,7 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
 
         if (plan != null) {
             item { PlanSummary(plan, vm.travelEstimated) }
-            if (vm.improvedItems > 0) {
+            if (vm.improvedItems > 0 && !useApi) {
                 item {
                     OutlinedButton(
                         onClick = vm::collect,

@@ -25,19 +25,19 @@ class SearchTerms(private val file: File) {
     /** Suchbegriffe für einen Artikel: gelernte, sonst der Artikelname selbst. */
     fun queriesFor(name: String): List<String> = map[key(name)] ?: listOf(name.trim())
 
-    /** Übernimmt die Vorschläge einer Antwort; gibt die Anzahl Artikel mit neuen Begriffen zurück. */
-    fun learn(session: OptimizeSession, reply: JudgeProtocol.Reply): Int {
+    /** Übernimmt die Vorschläge einer Antwort; gibt die Nummern der Artikel mit neuen Begriffen zurück. */
+    fun learn(session: OptimizeSession, reply: JudgeProtocol.Reply): List<Int> {
         val names = session.items.associate { it.nr to it.name }
-        var changed = 0
+        val changed = mutableListOf<Int>()
         val updated = map.toMutableMap()
         for (r in reply.artikel) {
             val name = names[r.nr] ?: continue
             val terms = r.suchbegriffe.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(2)
             if (terms.isEmpty() || terms == queriesFor(name)) continue
             updated[key(name)] = terms
-            changed++
+            changed += r.nr
         }
-        if (changed > 0) {
+        if (changed.isNotEmpty()) {
             map = updated
             file.writeText(Json.encodeToString(serializer, map))
         }

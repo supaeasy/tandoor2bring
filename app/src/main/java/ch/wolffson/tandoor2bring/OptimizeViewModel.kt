@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ch.wolffson.tandoor2bring.optimize.BringNote
 import ch.wolffson.tandoor2bring.optimize.JudgeProtocol
+import ch.wolffson.tandoor2bring.optimize.OpenAiJudge
 import ch.wolffson.tandoor2bring.optimize.OptimizeSession
 import ch.wolffson.tandoor2bring.optimize.SearchTerms
 import ch.wolffson.tandoor2bring.optimize.SessionItem
@@ -77,53 +78,168 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     private fun sources(): List<ShopSource> =
         listOf(AligroSource(), MigrosSource(), AldiSource(), LidlSource(), CoopSource())
 
-    fun collect() {
+    /** Meldung für den Benutzer, kein Fehler (z. B. leere Liste). */
+    private class Notice(message: String) : Exception(message)
+
+    /** Führt einen Ablauf mit Fortschrittsanzeige aus; [block] liefert die Statusmeldung. */
+    private fun launchStep(block: suspend () -> String?) {
         viewModelScope.launch {
             busy = true
-            plan = null
-            improvedItems = 0
             try {
-                val s = repo.flow.first()
-                if (!s.bringConfigured) throw BringException("Bring!-Zugangsdaten fehlen (Einstellungen)")
-                val bring = BringClient()
-                val bs = bring.login(s.bringEmail, s.bringPassword)
-                val listUuid = s.bringListUuid.ifBlank { bs.defaultListUuid }
-                val items = bring.getItems(bs, listUuid)
-                if (items.isEmpty()) {
-                    val name = s.bringListName.takeIf { s.bringListUuid.isNotBlank() } ?: "Standardliste"
-                    status = "Die Bring!-Liste „$name“ enthält keine offenen Artikel. " +
-                        "Andere Liste? In den Einstellungen unter „Ziel-Liste“ wählen."
-                    return@launch
-                }
-
-                val sources = sources()
-                val errors = mutableMapOf<Shop, String>()
-                val sessionItems = items.mapIndexed { index, item ->
-                    progress = "Suche ${index + 1}/${items.size}: ${item.name}"
-                    // Gesucht wird mit dem Artikelnamen bzw. gelernten Suchbegriffen -
-                    // das Gericht in der Notiz bleibt aussen vor
-                    val queries = terms.queriesFor(item.name)
-                    val outcome = searchShops(sources, queries)
-                    errors.putAll(outcome.errors)
-                    val nr = index + 1
-                    SessionItem(
-                        nr, item.name, SpecParser.original(item.spec),
-                        candidateIds(nr, outcome.hits, linkedMapOf()), queries, outcome.errors.keys.toList()
-                    )
-                }
-                store(OptimizeSession(listUuid, LocalDateTime.now().toString(), sessionItems))
-
-                val total = sessionItems.sumOf { it.candidates.size }
-                status = "${sessionItems.size} Artikel, $total Treffer gesammelt. Jetzt an Claude teilen." +
-                    failureNote(sessionItems, errors)
+                status = block()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: Notice) {
+                status = e.message
             } catch (e: Exception) {
                 status = "Fehler: ${e.message}"
             } finally {
                 progress = null
                 busy = false
             }
+        }
+    }
+
+    /** Fehlermeldungen der Läden aus dem letzten Such-Durchgang (für die Statuszeile). */
+    private val lastErrors = mutableMapOf<Shop, String>()
+
+    /** Bring!-Liste lesen und für jeden Artikel alle Läden absuchen. */
+    private suspend fun collectSession(): OptimizeSession {
+        val s = repo.flow.first()
+        if (!s.bringConfigured) throw Notice("Bring!-Zugangsdaten fehlen (Einstellungen)")
+        val bring = BringClient()
+        val bs = bring.login(s.bringEmail, s.bringPassword)
+        val listUuid = s.bringListUuid.ifBlank { bs.defaultListUuid }
+        val items = bring.getItems(bs, listUuid)
+        if (items.isEmpty()) {
+            val name = s.bringListName.takeIf { s.bringListUuid.isNotBlank() } ?: "Standardliste"
+            throw Notice(
+                "Die Bring!-Liste „$name“ enthält keine offenen Artikel. " +
+                    "Andere Liste? In den Einstellungen unter „Ziel-Liste“ wählen."
+            )
+        }
+
+        val sources = sources()
+        lastErrors.clear()
+        val sessionItems = items.mapIndexed { index, item ->
+            progress = "Suche ${index + 1}/${items.size}: ${item.name}"
+            // Gesucht wird mit dem Artikelnamen bzw. gelernten Suchbegriffen -
+            // das Gericht in der Notiz bleibt aussen vor
+            val queries = terms.queriesFor(item.name)
+            val outcome = searchShops(sources, queries)
+            lastErrors.putAll(outcome.errors)
+            val nr = index + 1
+            SessionItem(
+                nr, item.name, SpecParser.original(item.spec),
+                candidateIds(nr, outcome.hits, linkedMapOf()), queries, outcome.errors.keys.toList()
+            )
+        }
+        return OptimizeSession(listUuid, LocalDateTime.now().toString(), sessionItems).also(::store)
+    }
+
+    /** Nur bei Artikeln und Läden nochmals suchen, die nicht geantwortet haben. */
+    private suspend fun reloadFailed(current: OptimizeSession): OptimizeSession {
+        val byShop = sources().associateBy { it.shop }
+        lastErrors.clear()
+        val todo = current.items.count { it.failedShops.isNotEmpty() }
+        var done = 0
+        val items = current.items.map { item ->
+            if (item.failedShops.isEmpty()) return@map item
+            progress = "Nachladen ${++done}/$todo: ${item.name}"
+            val outcome = searchShops(item.failedShops.mapNotNull { byShop[it] }, item.queries.ifEmpty { listOf(item.name) })
+            lastErrors.putAll(outcome.errors)
+            item.copy(
+                candidates = candidateIds(item.nr, outcome.hits, LinkedHashMap(item.candidates)),
+                failedShops = outcome.errors.keys.toList()
+            )
+        }
+        return current.copy(items = items).also(::store)
+    }
+
+    /** Artikel [nrs] mit den (neu gelernten) Suchbegriffen komplett neu suchen. */
+    private suspend fun research(current: OptimizeSession, nrs: Set<Int>): OptimizeSession {
+        val sources = sources()
+        val items = current.items.map { item ->
+            if (item.nr !in nrs) return@map item
+            progress = "Suche mit besseren Begriffen: ${item.name}"
+            val queries = terms.queriesFor(item.name)
+            val outcome = searchShops(sources, queries)
+            lastErrors.putAll(outcome.errors)
+            item.copy(
+                candidates = candidateIds(item.nr, outcome.hits, linkedMapOf()),
+                queries = queries,
+                failedShops = outcome.errors.keys.toList()
+            )
+        }
+        return current.copy(items = items).also(::store)
+    }
+
+    /** Urteil anwenden: Fahrzeiten holen und Laden-Kombination berechnen. */
+    private suspend fun planFrom(current: OptimizeSession, reply: JudgeProtocol.Reply) {
+        val judged = JudgeProtocol.judge(current, reply)
+        if (judged.none { it.matches.isNotEmpty() }) {
+            throw Notice("Die Antwort enthält keine passenden Treffer – richtige Antwort kopiert?")
+        }
+        val s = repo.flow.first()
+        progress = "Fahrzeiten berechnen …"
+        val (times, estimated) = Travel.times(s.home, s.shopPlaces)
+        travelEstimated = estimated
+        plan = ShoppingOptimizer(s.optimizerConfig()).optimize(judged, times)
+    }
+
+    private fun withNote(message: String, items: List<SessionItem>): String =
+        failureNote(items).let { if (it.isBlank()) message else "$message\n$it" }
+
+    /**
+     * Ein Knopf für alles (LLM-Server): sammeln, Ausfälle nachladen, beurteilen lassen,
+     * Artikel mit vorgeschlagenen besseren Suchbegriffen einmal neu suchen und
+     * nochmals beurteilen lassen, dann die Tour berechnen.
+     */
+    fun optimizeAuto() = launchStep {
+        val s = repo.flow.first()
+        if (!s.llmApiConfigured) throw Notice("LLM-Server und Modell in den Einstellungen eintragen.")
+        plan = null
+        improvedItems = 0
+        var current = collectSession()
+        if (current.items.any { it.failedShops.isNotEmpty() }) current = reloadFailed(current)
+
+        val judge = OpenAiJudge(s.llmBaseUrl, s.llmApiKey, s.llmModel, promptText())
+        var reply = judge.judge(current) { done, total -> progress = "Qwen beurteilt Paket $done/$total …" }
+        val improved = terms.learn(current, reply).toSet()
+        if (improved.isNotEmpty()) {
+            current = research(current, improved)
+            val again = judge.judge(current.copy(items = current.items.filter { it.nr in improved })) { done, total ->
+                progress = "Zweite Runde mit besseren Suchbegriffen: Paket $done/$total …"
+            }
+            reply = JudgeProtocol.Reply(reply.artikel.filter { it.nr !in improved } + again.artikel)
+            terms.learn(current, again) // Vorschläge der zweiten Runde gelten fürs nächste Mal
+        }
+        learnedTerms = terms.size
+        planFrom(current, reply)
+        val message = if (improved.isEmpty()) "" else
+            "${improved.size} Artikel wurden mit besseren Suchbegriffen nochmals gesucht."
+        withNote(message, current.items).trim().ifBlank { null }
+    }
+
+    /** Manueller Weg (Claude Cowork): nur sammeln, danach teilen. */
+    fun collect() = launchStep {
+        plan = null
+        improvedItems = 0
+        val current = collectSession()
+        withNote(
+            "${current.items.size} Artikel, ${current.items.sumOf { it.candidates.size }} Treffer gesammelt. " +
+                "Jetzt an Claude teilen.",
+            current.items
+        )
+    }
+
+    fun retryFailed() {
+        val current = session ?: return
+        launchStep {
+            plan = null
+            val updated = reloadFailed(current)
+            val added = updated.items.sumOf { it.candidates.size } - current.items.sumOf { it.candidates.size }
+            withNote("Nachgeladen: $added neue Treffer.", updated.items)
         }
     }
 
@@ -177,48 +293,13 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
         session = newSession
     }
 
-    private fun failureNote(items: List<SessionItem>, errors: Map<Shop, String>): String {
+    private fun failureNote(items: List<SessionItem>): String {
         val affected = items.filter { it.failedShops.isNotEmpty() }
         if (affected.isEmpty()) return ""
-        return "\n⚠ Bei ${affected.size} Artikeln waren Läden nicht erreichbar: " +
+        return "⚠ Bei ${affected.size} Artikeln waren Läden nicht erreichbar: " +
             affected.joinToString("; ") { i -> "${i.name} (${i.failedShops.joinToString { it.label }})" } +
             ". „Fehlgeschlagene nachladen“ versucht es nochmals.\nGrund: " +
-            errors.entries.joinToString("; ") { "${it.key.label}: ${it.value}" }
-    }
-
-    /** Sucht nur bei Artikeln und Läden nochmals, die beim Sammeln nicht geantwortet haben. */
-    fun retryFailed() {
-        val current = session ?: return
-        viewModelScope.launch {
-            busy = true
-            plan = null
-            try {
-                val byShop = sources().associateBy { it.shop }
-                val errors = mutableMapOf<Shop, String>()
-                val todo = current.items.count { it.failedShops.isNotEmpty() }
-                var done = 0
-                val items = current.items.map { item ->
-                    if (item.failedShops.isEmpty()) return@map item
-                    progress = "Nachladen ${++done}/$todo: ${item.name}"
-                    val outcome = searchShops(item.failedShops.mapNotNull { byShop[it] }, item.queries.ifEmpty { listOf(item.name) })
-                    errors.putAll(outcome.errors)
-                    item.copy(
-                        candidates = candidateIds(item.nr, outcome.hits, LinkedHashMap(item.candidates)),
-                        failedShops = outcome.errors.keys.toList()
-                    )
-                }
-                store(current.copy(items = items))
-                status = "Nachgeladen: ${items.sumOf { it.candidates.size } - current.items.sumOf { it.candidates.size }} " +
-                    "neue Treffer. Jetzt an Claude teilen." + failureNote(items, errors)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                status = "Fehler: ${e.message}"
-            } finally {
-                progress = null
-                busy = false
-            }
-        }
+            lastErrors.entries.joinToString("; ") { "${it.key.label}: ${it.value}" }
     }
 
     /** Teilen-Intent mit der Anfrage als Datei (für die Claude-App / das Cowork-Projekt). */
@@ -240,36 +321,22 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     fun promptText(): String =
         getApplication<Application>().assets.open("judge-prompt.md").bufferedReader().use { it.readText() }
 
-    /** Antwort des LLM einlesen und Tour berechnen. */
+    /** Antwort des LLM (manuell eingefügt) einlesen und Tour berechnen. */
     fun importReply(text: String) {
         val current = session ?: run { status = "Zuerst Preise sammeln."; return }
-        viewModelScope.launch {
-            busy = true
-            try {
-                val reply = JudgeProtocol.parseReply(text)
-                improvedItems = terms.learn(current, reply)
-                learnedTerms = terms.size
-                val judged = JudgeProtocol.judge(current, reply)
-                if (judged.none { it.matches.isNotEmpty() }) {
-                    throw IllegalArgumentException("Die Antwort enthält keine passenden Treffer – richtige Antwort kopiert?")
-                }
-                val s = repo.flow.first()
-                progress = "Fahrzeiten berechnen …"
-                val (times, estimated) = Travel.times(s.home, s.shopPlaces)
-                travelEstimated = estimated
-                plan = ShoppingOptimizer(s.optimizerConfig()).optimize(judged, times)
-                status = if (improvedItems > 0) {
-                    "Für $improvedItems Artikel gibt es jetzt bessere Suchbegriffe – " +
-                        "„Mit besseren Suchbegriffen neu sammeln“ sucht damit erneut."
-                } else null
-            } catch (e: CancellationException) {
-                throw e
+        launchStep {
+            val reply = try {
+                JudgeProtocol.parseReply(text)
             } catch (e: Exception) {
-                status = "Antwort konnte nicht verarbeitet werden: ${e.message}"
-            } finally {
-                progress = null
-                busy = false
+                throw Notice("Antwort konnte nicht gelesen werden: ${e.message}")
             }
+            improvedItems = terms.learn(current, reply).size
+            learnedTerms = terms.size
+            planFrom(current, reply)
+            if (improvedItems > 0) {
+                "Für $improvedItems Artikel gibt es jetzt bessere Suchbegriffe – " +
+                    "„Mit besseren Suchbegriffen neu sammeln“ sucht damit erneut."
+            } else null
         }
     }
 

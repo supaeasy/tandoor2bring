@@ -92,7 +92,13 @@ fun App(vm: MainViewModel) {
     ) { padding ->
         when (screen) {
             Screen.SETTINGS -> SettingsScreen(vm, Modifier.padding(padding)) { screen = Screen.SEARCH }
-            Screen.OPTIMIZE -> OptimizeScreen(viewModel(), vm.settings.bringListName, Modifier.padding(padding))
+            Screen.OPTIMIZE -> OptimizeScreen(
+                viewModel(),
+                vm.settings.bringListName,
+                useApi = vm.settings.llmUseApi,
+                apiConfigured = vm.settings.llmApiConfigured,
+                modifier = Modifier.padding(padding)
+            )
             Screen.SEARCH -> SearchScreen(vm, Modifier.padding(padding))
         }
     }

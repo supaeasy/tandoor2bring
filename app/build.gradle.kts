@@ -87,6 +87,7 @@ dependencies {
     implementation("org.jsoup:jsoup:1.18.3")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 
     // Google Play Billing nur in der Play-Store-Variante
     "playImplementation"("com.android.billingclient:billing-ktx:7.1.1")

@@ -28,8 +28,8 @@ class SearchTermsTest {
         try {
             val terms = SearchTerms(file)
             assertEquals(listOf("Senf"), terms.queriesFor("Senf"))
-            assertEquals(1, terms.learn(session, reply))
-            assertEquals(0, terms.learn(session, reply)) // nichts Neues beim zweiten Mal
+            assertEquals(listOf(1), terms.learn(session, reply))
+            assertTrue(terms.learn(session, reply).isEmpty()) // nichts Neues beim zweiten Mal
 
             val reloaded = SearchTerms(file)
             assertEquals(listOf("Hackfleisch gemischt"), reloaded.queriesFor("gemischtes hack "))

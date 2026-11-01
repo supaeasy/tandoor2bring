@@ -25,10 +25,16 @@ data class AppSettings(
     val chfPerHour: Double = 30.0,
     val aligroMeatBonusPercent: Double = 15.0,
     val stopMinutes: Double = 12.0,
-    val aligroStopMinutes: Double = 20.0
+    val aligroStopMinutes: Double = 20.0,
+    // LLM, das die Treffer beurteilt: eigener Server (OpenAI-kompatibel) oder manuell über Claude Cowork
+    val llmUseApi: Boolean = true,
+    val llmBaseUrl: String = "",
+    val llmApiKey: String = "",
+    val llmModel: String = ""
 ) {
     val tandoorConfigured: Boolean get() = tandoorUrl.isNotBlank() && tandoorToken.isNotBlank()
     val bringConfigured: Boolean get() = bringEmail.isNotBlank() && bringPassword.isNotBlank()
+    val llmApiConfigured: Boolean get() = llmUseApi && llmBaseUrl.isNotBlank() && llmModel.isNotBlank()
 
     fun optimizerConfig() = OptimizerConfig(
         chfPerHour = chfPerHour,
@@ -52,9 +58,13 @@ class SettingsRepo(private val context: Context) {
         val STOP_MINUTES = stringPreferencesKey("opt_stop_minutes")
         val ALIGRO_STOP_MINUTES = stringPreferencesKey("opt_aligro_stop_minutes")
         fun shopPlace(shop: Shop) = stringPreferencesKey("opt_place_${shop.name.lowercase()}")
+        val LLM_USE_API = stringPreferencesKey("llm_use_api")
+        val LLM_BASE_URL = stringPreferencesKey("llm_base_url")
+        val LLM_API_KEY = stringPreferencesKey("llm_api_key")
+        val LLM_MODEL = stringPreferencesKey("llm_model")
     }
 
-    // Token und Passwort werden verschlüsselt abgelegt (siehe CryptoBox) - alles
+    // Token, Passwort und LLM-API-Key werden verschlüsselt abgelegt (siehe CryptoBox) - alles
     // andere hier ist keine echte Zugangsdaten-Information (URL/E-Mail/Listenname).
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
@@ -71,7 +81,11 @@ class SettingsRepo(private val context: Context) {
             chfPerHour = p[Keys.CHF_PER_HOUR]?.toDoubleOrNull() ?: 30.0,
             aligroMeatBonusPercent = p[Keys.ALIGRO_MEAT_BONUS]?.toDoubleOrNull() ?: 15.0,
             stopMinutes = p[Keys.STOP_MINUTES]?.toDoubleOrNull() ?: 12.0,
-            aligroStopMinutes = p[Keys.ALIGRO_STOP_MINUTES]?.toDoubleOrNull() ?: 20.0
+            aligroStopMinutes = p[Keys.ALIGRO_STOP_MINUTES]?.toDoubleOrNull() ?: 20.0,
+            llmUseApi = p[Keys.LLM_USE_API] != "false",
+            llmBaseUrl = p[Keys.LLM_BASE_URL] ?: "",
+            llmApiKey = CryptoBox.decrypt(p[Keys.LLM_API_KEY] ?: ""),
+            llmModel = p[Keys.LLM_MODEL] ?: ""
         )
     }
 
@@ -89,6 +103,10 @@ class SettingsRepo(private val context: Context) {
             p[Keys.ALIGRO_MEAT_BONUS] = s.aligroMeatBonusPercent.toString()
             p[Keys.STOP_MINUTES] = s.stopMinutes.toString()
             p[Keys.ALIGRO_STOP_MINUTES] = s.aligroStopMinutes.toString()
+            p[Keys.LLM_USE_API] = s.llmUseApi.toString()
+            p[Keys.LLM_BASE_URL] = s.llmBaseUrl.trim().trimEnd('/')
+            p[Keys.LLM_API_KEY] = CryptoBox.encrypt(s.llmApiKey.trim())
+            p[Keys.LLM_MODEL] = s.llmModel.trim()
         }
     }
 }

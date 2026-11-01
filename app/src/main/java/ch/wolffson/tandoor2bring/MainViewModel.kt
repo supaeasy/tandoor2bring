@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ch.wolffson.tandoor2bring.optimize.OpenAiJudge
 import ch.wolffson.tandoor2bring.optimize.Place
 import ch.wolffson.tandoor2bring.optimize.Travel
 import kotlinx.coroutines.CancellationException
@@ -39,6 +40,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var status by mutableStateOf<String?>(null)
     var bringLists by mutableStateOf<List<BringShoppingList>>(emptyList())
+        private set
+    /** Modelle, die der LLM-Server meldet (nach "Modelle laden"). */
+    var llmModels by mutableStateOf<List<String>>(emptyList())
         private set
 
     /** Alle offenen Artikel auf der Tandoor-Einkaufsliste (inkl. manuell hinzugefügter). */
@@ -292,6 +296,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 status = "Bring!-Login erfolgreich, ${bringLists.size} Liste(n) gefunden."
             } catch (e: Exception) {
                 status = "Fehler: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Fragt den LLM-Server nach seinen Modellen - zugleich ein Verbindungstest. */
+    fun loadLlmModels(baseUrl: String, apiKey: String) {
+        viewModelScope.launch {
+            busy = true
+            try {
+                llmModels = OpenAiJudge(baseUrl, apiKey, model = "", systemPrompt = "").listModels()
+                status = if (llmModels.isEmpty()) "Server erreichbar, meldet aber keine Modelle."
+                else "Server erreichbar, ${llmModels.size} Modell(e) – eines antippen."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status = "LLM-Server: ${e.message}"
             } finally {
                 busy = false
             }
