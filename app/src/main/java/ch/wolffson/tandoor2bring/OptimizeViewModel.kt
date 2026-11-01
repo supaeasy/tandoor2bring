@@ -24,6 +24,7 @@ import ch.wolffson.tandoor2bring.shop.Candidate
 import ch.wolffson.tandoor2bring.shop.CoopSource
 import ch.wolffson.tandoor2bring.shop.LidlSource
 import ch.wolffson.tandoor2bring.shop.MigrosSource
+import ch.wolffson.tandoor2bring.shop.QueryMatch
 import ch.wolffson.tandoor2bring.shop.Shop
 import ch.wolffson.tandoor2bring.shop.ShopSource
 import kotlinx.coroutines.CancellationException
@@ -257,7 +258,11 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                     try {
                         val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
                         src.shop to Result.success(
-                            queries.flatMap { q -> src.search(q, limit) }.distinctBy { it.title to it.price }
+                            queries.flatMap { q ->
+                                src.search(q, limit).ifEmpty {
+                                    QueryMatch.simplified(q)?.let { src.search(it, limit) }.orEmpty()
+                                }
+                            }.distinctBy { it.title to it.price }
                         )
                     } catch (e: CancellationException) {
                         throw e

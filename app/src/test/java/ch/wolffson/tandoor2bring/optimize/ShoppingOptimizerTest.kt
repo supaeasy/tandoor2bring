@@ -80,6 +80,15 @@ class ShoppingOptimizerTest {
         val plan = optimizer.optimize(items, travel)
         assertEquals(listOf(Shop.MIGROS), plan.stops)
         assertFalse(plan.assignments.any { it.purchase?.candidate?.shop == Shop.LIDL })
+
+        // Die App zeigt, wo es günstiger wäre und was die Varianten kosten würden
+        assertEquals(Shop.LIDL, plan.assignments[0].cheaperElsewhere?.candidate?.shop)
+        assertEquals(1.25, plan.assignments[0].cheaperElsewhere!!.payNow, 0.001)
+        assertEquals(null, plan.assignments[1].cheaperElsewhere)
+        assertEquals(plan.stops, plan.variants.first().stops)
+        val lidlAndMigros = plan.variants.first { it.stops.toSet() == setOf(Shop.LIDL, Shop.MIGROS) }
+        assertEquals(1.25 + 2.90, lidlAndMigros.payNow, 0.001)
+        assertTrue(plan.variants.zipWithNext().all { (a, b) -> a.cost <= b.cost })
     }
 
     @Test

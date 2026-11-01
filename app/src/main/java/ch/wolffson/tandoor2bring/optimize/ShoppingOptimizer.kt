@@ -47,7 +47,23 @@ data class Purchase(
     val score: Double
 )
 
-data class Assignment(val item: JudgedItem, val purchase: Purchase?)
+data class Assignment(
+    val item: JudgedItem,
+    val purchase: Purchase?,
+    /** Billigeres Angebot in einem Laden ausserhalb der Tour (lohnt den Umweg nicht). */
+    val cheaperElsewhere: Purchase? = null
+)
+
+/** Eine durchgerechnete Laden-Kombination, zum Vergleich mit der gewählten. */
+data class Variant(
+    val stops: List<Shop>,
+    val payNow: Double,
+    val totalMinutes: Double,
+    /** Artikel, die in dieser Kombination nicht zu finden sind. */
+    val missing: Int,
+    /** Bewertung inkl. Zeitkosten - die gewählte Kombination hat die tiefste. */
+    val cost: Double
+)
 
 data class ShoppingPlan(
     /** Läden in Fahrreihenfolge. */
@@ -58,7 +74,9 @@ data class ShoppingPlan(
     val totalMinutes: Double,
     /** Kosten und fehlende Artikel, wenn alles bei Migros gekauft würde (zum Vergleich). */
     val migrosOnlyPayNow: Double?,
-    val migrosOnlyMissing: Int
+    val migrosOnlyMissing: Int,
+    /** Die günstigsten Kombinationen, beginnend mit der gewählten. */
+    val variants: List<Variant> = emptyList()
 )
 
 /** Fahrzeiten in Minuten; `null` steht für den Startort (zu Hause). */
@@ -165,34 +183,40 @@ class ShoppingOptimizer(private val config: OptimizerConfig = OptimizerConfig())
         val shops = available.filter { s -> items.any { i -> i.matches.any { it.candidate.shop == s } } }
         val findable = items.filter { i -> i.matches.any { it.candidate.shop in shops } }
 
-        var bestSet: Set<Shop> = emptySet()
-        var bestRoute: List<Shop> = emptyList()
-        var bestDrive = 0.0
-        var bestTotal = Double.MAX_VALUE
-        for (mask in 1 until (1 shl shops.size)) {
+        val variants = (1 until (1 shl shops.size)).map { mask ->
             val subset = shops.filterIndexed { i, _ -> mask and (1 shl i) != 0 }.toSet()
-            val goods = findable.sumOf { bestIn(it, subset)?.score ?: config.missingPenalty }
+            val purchases = findable.map { bestIn(it, subset) }
+            val goods = purchases.sumOf { it?.score ?: config.missingPenalty }
             val (route, drive) = bestRoute(subset.toList(), travel)
             val minutes = drive + subset.sumOf { config.stopMinutes[it] ?: 12.0 }
-            val total = goods + minutes / 60 * config.chfPerHour
-            if (total < bestTotal) {
-                bestTotal = total
-                bestSet = subset
-                bestRoute = route
-                bestDrive = drive
-            }
-        }
+            Variant(
+                stops = route,
+                payNow = purchases.sumOf { it?.payNow ?: 0.0 },
+                totalMinutes = minutes,
+                missing = purchases.count { it == null },
+                cost = goods + minutes / 60 * config.chfPerHour
+            ) to drive
+        }.sortedBy { it.first.cost }
+        val (best, bestDrive) = variants.firstOrNull() ?: (Variant(emptyList(), 0.0, 0.0, 0, 0.0) to 0.0)
+        val bestSet = best.stops.toSet()
+        val others = shops.toSet() - bestSet
 
-        val assignments = items.map { Assignment(it, bestIn(it, bestSet)) }
+        val assignments = items.map { item ->
+            val chosen = bestIn(item, bestSet)
+            val elsewhere = bestIn(item, others)
+                ?.takeIf { chosen == null || it.payNow < chosen.payNow - 0.005 }
+            Assignment(item, chosen, elsewhere)
+        }
         val migros = items.map { bestIn(it, setOf(Shop.MIGROS)) }
         return ShoppingPlan(
-            stops = bestRoute,
+            stops = best.stops,
             assignments = assignments,
             payNow = assignments.sumOf { it.purchase?.payNow ?: 0.0 },
             driveMinutes = bestDrive,
-            totalMinutes = bestDrive + bestSet.sumOf { config.stopMinutes[it] ?: 12.0 },
+            totalMinutes = best.totalMinutes,
             migrosOnlyPayNow = migros.filterNotNull().takeIf { it.isNotEmpty() }?.sumOf { it.payNow },
-            migrosOnlyMissing = migros.count { it == null }
+            migrosOnlyMissing = migros.count { it == null },
+            variants = variants.take(4).map { it.first }
         )
     }
 

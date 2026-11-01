@@ -101,6 +101,16 @@ class ShopParsersTest {
     }
 
     @Test
+    fun simplifiedQueryDropsAdjectives() {
+        assertEquals("Zwiebeln", QueryMatch.simplified("gelbe Zwiebeln"))
+        assertEquals("Zwiebeln", QueryMatch.simplified("Gelbe Zwiebeln"))
+        assertEquals("Tomaten", QueryMatch.simplified("Tomaten gehackt"))
+        assertEquals("Linsen", QueryMatch.simplified("Rote Linsen"))
+        assertNull("Nichts wegzulassen", QueryMatch.simplified("Basmati Reis"))
+        assertNull(QueryMatch.simplified("Kokosmilch"))
+    }
+
+    @Test
     fun coopOffersFromAktionis() {
         val hits = CoopSource.parseAktionis(fixture("aktionis-coop.html"))
         assertEquals(3, hits.size)

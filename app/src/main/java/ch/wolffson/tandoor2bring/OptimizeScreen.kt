@@ -183,7 +183,9 @@ fun OptimizeScreen(
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     Text("Ohne passenden Treffer (Notiz bleibt unverändert)", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        missing.joinToString(", ") { it.item.name },
+                        missing.joinToString(", ") { m ->
+                            m.item.name + (m.cheaperElsewhere?.let { " (nur ${it.candidate.shop.label})" } ?: "")
+                        },
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -217,6 +219,20 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            val best = plan.variants.firstOrNull()
+            if (best != null && plan.variants.size > 1) {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("Nächstbeste Varianten (Zeit zu CHF/h eingerechnet)", style = MaterialTheme.typography.labelMedium)
+                plan.variants.drop(1).forEach { v ->
+                    Text(
+                        "${v.stops.joinToString(" + ") { it.label }}: CHF ${BringNote.chf(v.payNow)}, " +
+                            "${v.totalMinutes.roundToInt()} Min." +
+                            (if (v.missing > 0) ", ${v.missing} fehlen" else "") +
+                            " → insgesamt CHF ${BringNote.chf(v.cost - best.cost)} schlechter",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         }
     }
 }
@@ -227,6 +243,13 @@ private fun AssignmentRow(a: Assignment) {
     Column(Modifier.fillMaxWidth()) {
         Text(a.item.name, fontWeight = FontWeight.SemiBold)
         Text(BringNote.describe(p), style = MaterialTheme.typography.bodySmall)
+        a.cheaperElsewhere?.let { e ->
+            Text(
+                "Günstiger: ${e.candidate.shop.label} ${e.candidate.title}, CHF ${BringNote.chf(e.payNow)} – lohnt den Umweg nicht",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+        }
         a.item.spec.original.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
