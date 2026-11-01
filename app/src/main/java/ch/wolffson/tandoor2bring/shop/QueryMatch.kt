@@ -12,7 +12,7 @@ import java.util.Locale
  */
 object QueryMatch {
 
-    private fun stems(query: String): List<String> =
+    fun stems(query: String): List<String> =
         query.lowercase(Locale.ROOT).split(Regex("""[^\p{L}]+"""))
             .filter { it.length >= 3 }
             .map { it.take(maxOf(4, it.length - 2)) }

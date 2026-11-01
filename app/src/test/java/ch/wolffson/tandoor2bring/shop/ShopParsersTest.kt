@@ -101,6 +101,29 @@ class ShopParsersTest {
     }
 
     @Test
+    fun lidlSortimentSitemapAndRanking() {
+        val entries = LidlSortiment.parseSitemap(fixture("lidl-sitemap.xml"))
+        assertEquals("Nur Produktseiten, keine Kategorien", 7, entries.size)
+        assertTrue(entries.any { it.name == "HiPP Bio Spaghetti Bolognese" })
+
+        val onions = LidlSortiment.rank(entries, "Zwiebeln", 3).map { it.name }
+        // Ganzes Wort vor Wortstamm ("Zwieback") vor Treffer mitten im Wort
+        assertEquals(listOf("Schweizer Zwiebeln gelb", "HUG Zwieback Original", "Lauchzwiebeln"), onions)
+        assertEquals(listOf("Spaghetti", "Barilla Spaghetti No. 5"), LidlSortiment.rank(entries, "Spaghetti", 2).map { it.name })
+        assertTrue(LidlSortiment.rank(entries, "Basmati Reis", 5).isEmpty())
+    }
+
+    @Test
+    fun lidlSortimentProductPage() {
+        val c = LidlSortiment.parseProduct(fixture("lidl-sortiment-product.html"), "u")!!
+        assertEquals("Spaghetti", c.title)
+        assertEquals(0.89, c.price, 0.001)
+        assertEquals("500g", c.sizeText)
+        assertEquals(Quantity(500.0, BaseUnit.G), c.size)
+        assertFalse(c.isPromo)
+    }
+
+    @Test
     fun simplifiedQueryDropsAdjectives() {
         assertEquals("Zwiebeln", QueryMatch.simplified("gelbe Zwiebeln"))
         assertEquals("Zwiebeln", QueryMatch.simplified("Gelbe Zwiebeln"))

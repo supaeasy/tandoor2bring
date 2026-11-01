@@ -1,20 +1,24 @@
 package ch.wolffson.tandoor2bring.shop
 
 import ch.wolffson.tandoor2bring.optimize.Quantities
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.jsoup.Jsoup
 import java.net.URLEncoder
 
 /**
- * Lidl Schweiz stellt nur die aktuellen Aktionen online - das Normalsortiment
- * fehlt. Ein Lidl-Treffer ist darum immer ein Angebot. Ausgelassen werden
- * Angebote, die erst später gelten, und regionale Aktionen ausserhalb der
- * Deutschschweiz.
+ * Lidl Schweiz: aktuelle Aktionen aus der Such-API von lidl.ch plus das
+ * Normalsortiment von sortiment.lidl.ch ([LidlSortiment]). Bei den Aktionen
+ * ausgelassen werden Angebote, die erst später gelten, und regionale Aktionen
+ * ausserhalb der Deutschschweiz.
  */
-class LidlSource : ShopSource {
+class LidlSource(private val sortiment: LidlSortiment = LidlSortiment()) : ShopSource {
 
     override val shop = Shop.LIDL
 
     companion object {
+        private const val SORTIMENT_HITS = 5
+
         // z. B. "KANIA Senf (Aktion nur in der Westschweiz gültig)"
         private val REGIONAL = Regex("""\(Aktion nur ([^)]*)\)""", RegexOption.IGNORE_CASE)
 
@@ -49,9 +53,15 @@ class LidlSource : ShopSource {
         }
     }
 
-    override suspend fun search(query: String, limit: Int): List<Candidate> {
+    /** Fällt eine der beiden Quellen aus, zählen die Treffer der anderen. */
+    override suspend fun search(query: String, limit: Int): List<Candidate> = coroutineScope {
         val q = URLEncoder.encode(query, "UTF-8")
         val url = "https://www.lidl.ch/q/api/search?q=$q&locale=de_CH&assortment=CH&version=2.1.0&fetchsize=24"
-        return parseSearch(Http.get(url).body, query).take(limit)
+        val offers = async { runCatching { parseSearch(Http.get(url).body, query).take(limit) } }
+        // Jeder Sortiments-Treffer braucht einen eigenen Seitenabruf
+        val range = async { runCatching { sortiment.search(query, minOf(limit, SORTIMENT_HITS)) } }
+        val results = listOf(offers.await(), range.await())
+        if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+        results.flatMap { it.getOrDefault(emptyList()) }
     }
 }
