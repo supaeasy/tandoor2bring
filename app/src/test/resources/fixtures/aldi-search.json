@@ -1,0 +1,118 @@
+{
+ "data": [
+  {
+   "sku": "000000000000488688",
+   "name": "Basmati Reis",
+   "brandName": "BON-RI",
+   "urlSlugText": "bon-ri-basmati-reis",
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": null,
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000488688A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "price": {
+    "amount": 299,
+    "amountRelevant": 299,
+    "amountRelevantDisplay": "CHF 2.99",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "CHF 0.00",
+    "comparison": null,
+    "comparisonDisplay": null,
+    "currencyCode": "CHF",
+    "currencySymbol": "CHF",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161418433057",
+     "name": "Vorräte",
+     "urlSlugText": "vorraete"
+    },
+    {
+     "id": "158816141843305705",
+     "name": "Grundnahrungsmittel",
+     "urlSlugText": "vorraete/grundnahrungsmittel"
+    }
+   ]
+  },
+  {
+   "sku": "000000000000489055",
+   "name": "Basmati Reis",
+   "brandName": "BIO",
+   "urlSlugText": "bio-basmati-reis",
+   "ageRestriction": null,
+   "alcohol": null,
+   "discontinued": false,
+   "discontinuedNote": null,
+   "notForSale": true,
+   "notForSaleReason": null,
+   "quantityMin": 1,
+   "quantityMax": 99,
+   "quantityInterval": 1,
+   "quantityDefault": 1,
+   "quantityUnit": "ea",
+   "weightType": "0",
+   "sellingSize": "500 g",
+   "energyClass": null,
+   "onSaleDateDisplay": null,
+   "onSaleDate": null,
+   "isAbstract": false,
+   "abstractSku": "000000000000489055A",
+   "isDropship": false,
+   "sellingUnitDisplay": null,
+   "price": {
+    "amount": 199,
+    "amountRelevant": 199,
+    "amountRelevantDisplay": "CHF 1.99",
+    "bottleDeposit": 0,
+    "bottleDepositDisplay": "CHF 0.00",
+    "comparison": 40,
+    "comparisonDisplay": "CHF 0.40/100 g",
+    "currencyCode": "CHF",
+    "currencySymbol": "CHF",
+    "perUnit": null,
+    "perUnitDisplay": null,
+    "wasPriceDisplay": null,
+    "additionalInfo": null,
+    "savingsDisplay": null,
+    "bottleDepositType": null,
+    "feeText": null
+   },
+   "countryExtensions": null,
+   "categories": [
+    {
+     "id": "1588161418433057",
+     "name": "Vorräte",
+     "urlSlugText": "vorraete"
+    },
+    {
+     "id": "158816141843305705",
+     "name": "Grundnahrungsmittel",
+     "urlSlugText": "vorraete/grundnahrungsmittel"
+    }
+   ]
+  }
+ ]
+}

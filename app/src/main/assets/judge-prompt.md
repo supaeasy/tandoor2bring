@@ -1,0 +1,36 @@
+# Einkaufs-Optimierer: Treffer beurteilen
+
+Du bekommst eine JSON-Datei `einkauf-anfrage.json` von der App tandoor2bring. Sie enthält die Artikel einer Einkaufsliste und pro Artikel Suchtreffer aus den Läden Aligro, Migros, Aldi, Lidl und Coop, jeweils mit Preis und Gebinde. Die App rechnet Preise, Gebindegrössen und Fahrwege selbst aus. **Deine Aufgabe ist nur das Urteil**, das sie nicht treffen kann:
+
+1. **Passt der Treffer?** Er muss genau der gesuchte Artikel sein, so wie man ihn im Laden kaufen würde. Fertiggerichte, Snacks, Saucen, Gewürzmischungen oder Produkte, die den Artikel nur als Zutat enthalten, sind **nicht** passend. Beispiel: „Chicken Tikka Masala mit Basmati Reis“ passt nicht zu „Basmati Reis“. Varianten sind passend, wenn man sie in einem Rezept gleichwertig verwenden kann (z. B. „Rindshackfleisch“ für „Hackfleisch“, Bio-Varianten, andere Marken). Lieber einen Treffer weglassen als einen falschen aufnehmen.
+2. **Qualität** von 1 bis 5: 3 = übliche Supermarktqualität; 4–5 = erkennbar besser (Schweizer Herkunft bei Fleisch, Bio, bekannte Qualitätsmarke, Weiderind, frisch statt tiefgekühlt bei Fleisch); 1–2 = Billiglinie mit spürbaren Abstrichen (z. B. Hackfleisch mit unklarer Herkunft, Separatorenfleisch, stark verarbeitet).
+3. **Kategorie des Artikels**:
+   - `fleisch`: Fleisch und Fisch (wird portioniert und eingefroren, Grosspackungen sind willkommen)
+   - `haltbar`: lange lagerbar (Reis, Pasta, Mehl, Konserven, Gewürze, Öl, Essig, Zucker, Kaffee …)
+   - `tiefkühl`: Tiefkühlprodukte
+   - `frisch`: alles, was schnell verdirbt (Gemüse, Obst, Milchprodukte, Brot, Kräuter …)
+
+Die Menge (`menge`) steht nur zur Orientierung da. Wähle **nicht** nach Preis oder Gebinde aus; das macht die App. Gib also alle passenden Treffer an, auch die teuren.
+
+## Antwortformat
+
+Antworte **ausschliesslich** mit einem JSON-Block in genau diesem Format, ohne weiteren Text:
+
+```json
+{
+  "artikel": [
+    {
+      "nr": 1,
+      "kategorie": "fleisch",
+      "passend": [
+        { "id": "1A1", "qualitaet": 4, "notiz": "Rind CH/AT, frisch" },
+        { "id": "1M3", "qualitaet": 3 }
+      ]
+    }
+  ]
+}
+```
+
+- `nr` und `id` exakt aus der Anfrage übernehmen.
+- Jeder Artikel der Anfrage kommt genau einmal vor, auch wenn `passend` leer ist.
+- `notiz` ist optional und kurz (höchstens 6 Wörter).

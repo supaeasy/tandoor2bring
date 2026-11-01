@@ -1,0 +1,132 @@
+{
+ "numFound": 2,
+ "items": [
+  {
+   "gridbox": {
+    "data": {
+     "fullTitle": "Käseteller",
+     "category": "Food",
+     "canonicalUrl": "/p/de-CH/kaeseteller/p10060972",
+     "price": {
+      "currencyCode": "CHF",
+      "currencyCodeSecond": "",
+      "currencySymbol": "CHF",
+      "currencySymbolSecond": "",
+      "displayedCurrency": "CHF",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0.0,
+      "price": 12.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "superscript": "*",
+      "variantsHaveDifferentPrices": false
+     },
+     "keyfacts": {
+      "analyticsCategory": "Food",
+      "description": "<ul> <li>Pro 370 g</li> <li>100 g = 3.51</li> </ul>",
+      "fullTitle": "Käseteller",
+      "moreDetails": "Weitere Produktdetails",
+      "title": "Käseteller",
+      "wonCategoryPrimary": "Bedürfniswelten/Food und Near Food/Käse, Milchprodukte & Eier/Käse",
+      "wonCategoryPrimaryPath": "0/17/1739/173912"
+     },
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "ab 12.11.",
+         "type": "IN_STORE_FROM_DATE_FUTURE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "ab 12.11.",
+          "type": "IN_STORE_FROM_DATE_FUTURE"
+         }
+        ],
+        "validFrom": 1794438000
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     }
+    }
+   }
+  },
+  {
+   "gridbox": {
+    "data": {
+     "fullTitle": "MILBONA Gourmet-Weichkäse",
+     "category": "Food",
+     "canonicalUrl": "/p/de-CH/milbona-gourmet-weichkaese/p10061045",
+     "price": {
+      "currencyCode": "CHF",
+      "currencyCodeSecond": "",
+      "currencySymbol": "CHF",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountText": "Aktion",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "displayedCurrency": "CHF",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0.0,
+      "price": 2.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "superscript": "*",
+      "variantsHaveDifferentPrices": false
+     },
+     "keyfacts": {
+      "analyticsCategory": "Food",
+      "description": "<ul> <li>Honig-Mandel, Tr&uuml;ffelbutter</li> <li>Pro 180 g/ 195 g</li> <li>100 g = 1.66/ 1.53</li> </ul>",
+      "fullTitle": "MILBONA Gourmet-Weichkäse",
+      "moreDetails": "Weitere Produktdetails",
+      "title": "Gourmet-Weichkäse",
+      "wonCategoryPrimary": "Bedürfniswelten/Food und Near Food/Käse, Milchprodukte & Eier/Käse",
+      "wonCategoryPrimaryPath": "0/17/1739/173912"
+     },
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "ab 29.10.",
+         "type": "IN_STORE_FROM_DATE_PAST"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "ab 29.10.",
+          "type": "IN_STORE_FROM_DATE_PAST"
+         }
+        ],
+        "validFrom": 1793228400
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     }
+    }
+   }
+  }
+ ]
+}

@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ch.wolffson.tandoor2bring.optimize.Place
+import ch.wolffson.tandoor2bring.optimize.Travel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -248,8 +250,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveSettings(s: AppSettings) {
         viewModelScope.launch {
-            repo.save(s)
-            status = "Einstellungen gespeichert."
+            val failed = mutableListOf<String>()
+            // Geänderte Adressen (Startort, Filialen) in Koordinaten umrechnen
+            suspend fun resolve(new: Place, old: Place): Place {
+                val address = new.address.trim()
+                if (address == old.address) return old
+                val found = runCatching { Travel.geocode(address) }.getOrNull()
+                delay(1100) // Nominatim erlaubt höchstens eine Anfrage pro Sekunde
+                return found ?: old.also { failed += address }
+            }
+            val resolved = s.copy(
+                home = resolve(s.home, settings.home),
+                shopPlaces = s.shopPlaces.mapValues { (shop, place) ->
+                    resolve(place, settings.shopPlaces.getValue(shop))
+                }
+            )
+            repo.save(resolved)
+            status = if (failed.isEmpty()) "Einstellungen gespeichert."
+            else "Gespeichert, aber Adresse nicht gefunden (bisherige bleibt): ${failed.joinToString("; ")}"
         }
     }
 

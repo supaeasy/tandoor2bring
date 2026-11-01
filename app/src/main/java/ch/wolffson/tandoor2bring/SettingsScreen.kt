@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import ch.wolffson.tandoor2bring.shop.Shop
 
 @Composable
 fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () -> Unit) {
@@ -36,12 +39,25 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
     var tandoorToken by remember(vm.settingsLoaded) { mutableStateOf(s.tandoorToken) }
     var bringEmail by remember(vm.settingsLoaded) { mutableStateOf(s.bringEmail) }
     var bringPassword by remember(vm.settingsLoaded) { mutableStateOf(s.bringPassword) }
+    var homeAddress by remember(vm.settingsLoaded) { mutableStateOf(s.home.address) }
+    var shopAddresses by remember(vm.settingsLoaded) { mutableStateOf(s.shopPlaces.mapValues { it.value.address }) }
+    var chfPerHour by remember(vm.settingsLoaded) { mutableStateOf(number(s.chfPerHour)) }
+    var meatBonus by remember(vm.settingsLoaded) { mutableStateOf(number(s.aligroMeatBonusPercent)) }
+    var stopMinutes by remember(vm.settingsLoaded) { mutableStateOf(number(s.stopMinutes)) }
+    var aligroStopMinutes by remember(vm.settingsLoaded) { mutableStateOf(number(s.aligroStopMinutes)) }
 
     fun current() = s.copy(
         tandoorUrl = tandoorUrl,
         tandoorToken = tandoorToken,
         bringEmail = bringEmail,
-        bringPassword = bringPassword
+        bringPassword = bringPassword,
+        // Adressen werden beim Speichern in Koordinaten umgerechnet (MainViewModel.saveSettings)
+        home = s.home.copy(address = homeAddress),
+        shopPlaces = s.shopPlaces.mapValues { (shop, place) -> place.copy(address = shopAddresses[shop] ?: place.address) },
+        chfPerHour = chfPerHour.toDoubleOrNull() ?: s.chfPerHour,
+        aligroMeatBonusPercent = meatBonus.toDoubleOrNull() ?: s.aligroMeatBonusPercent,
+        stopMinutes = stopMinutes.toDoubleOrNull() ?: s.stopMinutes,
+        aligroStopMinutes = aligroStopMinutes.toDoubleOrNull() ?: s.aligroStopMinutes
     )
 
     LazyColumn(
@@ -164,13 +180,64 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                         tandoorToken = decoded.tandoorToken
                         bringEmail = decoded.bringEmail
                         bringPassword = decoded.bringPassword
-                        vm.saveSettings(decoded)
+                        // Nur Zugangsdaten übernehmen, Optimierer-Einstellungen bleiben
+                        vm.saveSettings(
+                            s.copy(
+                                tandoorUrl = decoded.tandoorUrl,
+                                tandoorToken = decoded.tandoorToken,
+                                bringEmail = decoded.bringEmail,
+                                bringPassword = decoded.bringPassword,
+                                bringListUuid = decoded.bringListUuid,
+                                bringListName = decoded.bringListName
+                            )
+                        )
                         vm.status = "Zugangsdaten importiert und gespeichert."
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Aus Zwischenablage importieren")
+            }
+        }
+
+        if (ShopOptimizerGate.enabled) {
+            item {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("Einkaufs-Optimierer", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Startort und Filialen für die Fahrzeiten. Geänderte Adressen werden beim " +
+                        "Speichern über OpenStreetMap gesucht.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = homeAddress,
+                    onValueChange = { homeAddress = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Startort") },
+                    singleLine = true
+                )
+                Shop.entries.forEach { shop ->
+                    OutlinedTextField(
+                        value = shopAddresses[shop].orEmpty(),
+                        onValueChange = { shopAddresses = shopAddresses + (shop to it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Filiale ${shop.label}") },
+                        singleLine = true
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(chfPerHour, { chfPerHour = it }, "Zeitwert CHF/h", Modifier.weight(1f))
+                    NumberField(meatBonus, { meatBonus = it }, "Aligro-Fleisch-Bonus %", Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(stopMinutes, { stopMinutes = it }, "Min. pro Laden", Modifier.weight(1f))
+                    NumberField(aligroStopMinutes, { aligroStopMinutes = it }, "Min. bei Aligro", Modifier.weight(1f))
+                }
+                Text(
+                    "Ein zusätzlicher Laden lohnt sich nur, wenn er mehr spart, als Fahrt und Einkauf " +
+                        "zum Zeitwert kosten. Der Fleisch-Bonus bevorzugt Aligro bei Fleisch.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
@@ -200,4 +267,18 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
             }
         }
     }
+}
+
+private fun number(d: Double): String = if (d % 1.0 == 0.0) d.toLong().toString() else d.toString()
+
+@Composable
+private fun NumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
 }

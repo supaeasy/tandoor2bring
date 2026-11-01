@@ -2,11 +2,13 @@ package ch.wolffson.tandoor2bring
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+private enum class Screen { SEARCH, SETTINGS, OPTIMIZE }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,12 +41,13 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(vm: MainViewModel) {
-    var showSettings by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(Screen.SEARCH) }
 
     // Beim ersten Start direkt die Einstellungen öffnen
     LaunchedEffect(vm.settingsLoaded) {
-        if (vm.settingsLoaded && !vm.settings.tandoorConfigured) showSettings = true
+        if (vm.settingsLoaded && !vm.settings.tandoorConfigured) screen = Screen.SETTINGS
     }
+    BackHandler(enabled = screen != Screen.SEARCH) { screen = Screen.SEARCH }
 
     Scaffold(
         topBar = {
@@ -54,17 +59,30 @@ fun App(vm: MainViewModel) {
                     navigationIconContentColor = TandoorDark,
                     actionIconContentColor = TandoorDark
                 ),
-                title = { Text(if (showSettings) "Einstellungen" else "Tandoor → Bring!") },
+                title = {
+                    Text(
+                        when (screen) {
+                            Screen.SEARCH -> "Tandoor → Bring!"
+                            Screen.SETTINGS -> "Einstellungen"
+                            Screen.OPTIMIZE -> "Einkauf optimieren"
+                        }
+                    )
+                },
                 navigationIcon = {
-                    if (showSettings) {
-                        IconButton(onClick = { showSettings = false }) {
+                    if (screen != Screen.SEARCH) {
+                        IconButton(onClick = { screen = Screen.SEARCH }) {
                             Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
                         }
                     }
                 },
                 actions = {
-                    if (!showSettings) {
-                        IconButton(onClick = { showSettings = true }) {
+                    if (screen == Screen.SEARCH) {
+                        if (ShopOptimizerGate.enabled) {
+                            IconButton(onClick = { screen = Screen.OPTIMIZE }) {
+                                Icon(Icons.Default.ShoppingCart, contentDescription = "Einkauf optimieren")
+                            }
+                        }
+                        IconButton(onClick = { screen = Screen.SETTINGS }) {
                             Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                         }
                     }
@@ -72,10 +90,10 @@ fun App(vm: MainViewModel) {
             )
         }
     ) { padding ->
-        if (showSettings) {
-            SettingsScreen(vm, Modifier.padding(padding)) { showSettings = false }
-        } else {
-            SearchScreen(vm, Modifier.padding(padding))
+        when (screen) {
+            Screen.SETTINGS -> SettingsScreen(vm, Modifier.padding(padding)) { screen = Screen.SEARCH }
+            Screen.OPTIMIZE -> OptimizeScreen(viewModel(), vm.settings.bringListName, Modifier.padding(padding))
+            Screen.SEARCH -> SearchScreen(vm, Modifier.padding(padding))
         }
     }
 }

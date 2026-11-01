@@ -1,6 +1,9 @@
 package ch.wolffson.tandoor2bring
 
 import android.content.Context
+import ch.wolffson.tandoor2bring.optimize.OptimizerConfig
+import ch.wolffson.tandoor2bring.optimize.Place
+import ch.wolffson.tandoor2bring.shop.Shop
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -15,10 +18,23 @@ data class AppSettings(
     val bringEmail: String = "",
     val bringPassword: String = "",
     val bringListUuid: String = "",
-    val bringListName: String = ""
+    val bringListName: String = "",
+    // Einkaufs-Optimierer
+    val home: Place = Place.DEFAULT_HOME,
+    val shopPlaces: Map<Shop, Place> = Place.DEFAULT_SHOPS,
+    val chfPerHour: Double = 30.0,
+    val aligroMeatBonusPercent: Double = 15.0,
+    val stopMinutes: Double = 12.0,
+    val aligroStopMinutes: Double = 20.0
 ) {
     val tandoorConfigured: Boolean get() = tandoorUrl.isNotBlank() && tandoorToken.isNotBlank()
     val bringConfigured: Boolean get() = bringEmail.isNotBlank() && bringPassword.isNotBlank()
+
+    fun optimizerConfig() = OptimizerConfig(
+        chfPerHour = chfPerHour,
+        stopMinutes = Shop.entries.associateWith { if (it == Shop.ALIGRO) aligroStopMinutes else stopMinutes },
+        aligroMeatFactor = 1 - aligroMeatBonusPercent / 100
+    )
 }
 
 class SettingsRepo(private val context: Context) {
@@ -30,6 +46,12 @@ class SettingsRepo(private val context: Context) {
         val BRING_PASSWORD = stringPreferencesKey("bring_password")
         val BRING_LIST_UUID = stringPreferencesKey("bring_list_uuid")
         val BRING_LIST_NAME = stringPreferencesKey("bring_list_name")
+        val HOME = stringPreferencesKey("opt_home")
+        val CHF_PER_HOUR = stringPreferencesKey("opt_chf_per_hour")
+        val ALIGRO_MEAT_BONUS = stringPreferencesKey("opt_aligro_meat_bonus")
+        val STOP_MINUTES = stringPreferencesKey("opt_stop_minutes")
+        val ALIGRO_STOP_MINUTES = stringPreferencesKey("opt_aligro_stop_minutes")
+        fun shopPlace(shop: Shop) = stringPreferencesKey("opt_place_${shop.name.lowercase()}")
     }
 
     // Token und Passwort werden verschlüsselt abgelegt (siehe CryptoBox) - alles
@@ -41,7 +63,15 @@ class SettingsRepo(private val context: Context) {
             bringEmail = p[Keys.BRING_EMAIL] ?: "",
             bringPassword = CryptoBox.decrypt(p[Keys.BRING_PASSWORD] ?: ""),
             bringListUuid = p[Keys.BRING_LIST_UUID] ?: "",
-            bringListName = p[Keys.BRING_LIST_NAME] ?: ""
+            bringListName = p[Keys.BRING_LIST_NAME] ?: "",
+            home = Place.decode(p[Keys.HOME]) ?: Place.DEFAULT_HOME,
+            shopPlaces = Shop.entries.associateWith { shop ->
+                Place.decode(p[Keys.shopPlace(shop)]) ?: Place.DEFAULT_SHOPS.getValue(shop)
+            },
+            chfPerHour = p[Keys.CHF_PER_HOUR]?.toDoubleOrNull() ?: 30.0,
+            aligroMeatBonusPercent = p[Keys.ALIGRO_MEAT_BONUS]?.toDoubleOrNull() ?: 15.0,
+            stopMinutes = p[Keys.STOP_MINUTES]?.toDoubleOrNull() ?: 12.0,
+            aligroStopMinutes = p[Keys.ALIGRO_STOP_MINUTES]?.toDoubleOrNull() ?: 20.0
         )
     }
 
@@ -53,6 +83,12 @@ class SettingsRepo(private val context: Context) {
             p[Keys.BRING_PASSWORD] = CryptoBox.encrypt(s.bringPassword)
             p[Keys.BRING_LIST_UUID] = s.bringListUuid
             p[Keys.BRING_LIST_NAME] = s.bringListName
+            p[Keys.HOME] = s.home.encode()
+            s.shopPlaces.forEach { (shop, place) -> p[Keys.shopPlace(shop)] = place.encode() }
+            p[Keys.CHF_PER_HOUR] = s.chfPerHour.toString()
+            p[Keys.ALIGRO_MEAT_BONUS] = s.aligroMeatBonusPercent.toString()
+            p[Keys.STOP_MINUTES] = s.stopMinutes.toString()
+            p[Keys.ALIGRO_STOP_MINUTES] = s.aligroStopMinutes.toString()
         }
     }
 }

@@ -1,0 +1,169 @@
+package ch.wolffson.tandoor2bring
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ch.wolffson.tandoor2bring.optimize.Assignment
+import ch.wolffson.tandoor2bring.optimize.BringNote
+import ch.wolffson.tandoor2bring.optimize.ShoppingPlan
+import kotlin.math.roundToInt
+
+@Composable
+fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val session = vm.session
+    val plan = vm.plan
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text(
+                "Sucht für jeden Artikel der Bring!-Liste${listName.takeIf { it.isNotBlank() }?.let { " „$it“" } ?: ""} " +
+                    "die Angebote bei Aligro, Migros, Aldi, Lidl und Coop, lässt die Treffer von Claude " +
+                    "beurteilen und schreibt Laden, Produkt und Preis als Notiz zurück.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        item {
+            Button(
+                onClick = vm::collect,
+                enabled = !vm.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (session == null) "1. Preise sammeln" else "1. Preise neu sammeln") }
+        }
+
+        if (session != null) {
+            item {
+                Text(
+                    "Stand: ${session.items.size} Artikel, ${session.items.sumOf { it.candidates.size }} Treffer " +
+                        "(${session.createdAt.take(16).replace('T', ' ')})",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(
+                    onClick = { vm.shareIntent()?.let { context.startActivity(it) } },
+                    enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("2. Anfrage an Claude teilen") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            vm.requestText()?.let { clipboard.setText(AnnotatedString(it)) }
+                            vm.status = "Anfrage als Text kopiert."
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Als Text kopieren") }
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(vm.promptText()))
+                            vm.status = "Projektanweisung kopiert – im Cowork-Projekt als Anweisung einfügen."
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Anweisung kopieren") }
+                }
+                Button(
+                    onClick = { vm.importReply(clipboard.getText()?.text.orEmpty()) },
+                    enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("3. Antwort aus Zwischenablage einfügen") }
+            }
+        }
+
+        item {
+            if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            vm.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            vm.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+
+        if (plan != null) {
+            item { PlanSummary(plan, vm.travelEstimated) }
+            plan.stops.forEachIndexed { i, shop ->
+                val stopItems = plan.assignments.filter { it.purchase?.candidate?.shop == shop }
+                item {
+                    Text(
+                        "${BringNote.stopMarker(i + 1)} ${shop.label} – CHF ${BringNote.chf(stopItems.sumOf { it.purchase!!.payNow })}",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                items(stopItems, key = { "${shop.name}-${it.item.name}" }) { AssignmentRow(it) }
+            }
+            val missing = plan.assignments.filter { it.purchase == null }
+            if (missing.isNotEmpty()) {
+                item {
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    Text("Ohne passenden Treffer (Notiz bleibt unverändert)", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        missing.joinToString(", ") { it.item.name },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            item {
+                Button(
+                    onClick = vm::writeToBring,
+                    enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                ) { Text("4. In Bring! schreiben") }
+                TextButton(onClick = vm::reset, modifier = Modifier.padding(bottom = 16.dp)) { Text("Verwerfen") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
+    Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Total CHF ${BringNote.chf(plan.payNow)}", style = MaterialTheme.typography.titleLarge)
+            Text("Tour: Start → ${plan.stops.joinToString(" → ") { it.label }} → zurück")
+            Text(
+                "Fahrzeit ${plan.driveMinutes.roundToInt()} Min., insgesamt ca. ${plan.totalMinutes.roundToInt()} Min." +
+                    if (estimated) " (geschätzt, Routendienst nicht erreichbar)" else ""
+            )
+            plan.migrosOnlyPayNow?.let {
+                Text(
+                    "Zum Vergleich alles bei Migros: CHF ${BringNote.chf(it)}" +
+                        if (plan.migrosOnlyMissing > 0) " (${plan.migrosOnlyMissing} Artikel dort nicht gefunden)" else "",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssignmentRow(a: Assignment) {
+    val p = a.purchase ?: return
+    Column(Modifier.fillMaxWidth()) {
+        Text(a.item.name, fontWeight = FontWeight.SemiBold)
+        Text(BringNote.describe(p), style = MaterialTheme.typography.bodySmall)
+        a.item.spec.original.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

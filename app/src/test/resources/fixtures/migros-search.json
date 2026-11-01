@@ -1,0 +1,17 @@
+{
+ "items": [
+  {
+   "id": 100219069,
+   "type": "PRODUCT"
+  },
+  {
+   "id": 100218015,
+   "type": "PRODUCT"
+  },
+  {
+   "id": 1,
+   "type": "RECIPE"
+  }
+ ],
+ "numberOfProducts": 2
+}

@@ -1,0 +1,113 @@
+[
+ {
+  "description": "Kaffee · Film Festival",
+  "gtins": [
+   "7640108430403"
+  ],
+  "isConsignmentProduct": false,
+  "isMgbCompatible": true,
+  "migrosId": "107106700000",
+  "name": "Kaffee",
+  "offer": {
+   "channel": {
+    "offerType": "OFFLINE",
+    "region": "national"
+   },
+   "displayPrice": true,
+   "isNewOffer": false,
+   "isNotMorningDeliverable": false,
+   "isVariableWeight": false,
+   "maxOrderableQuantityV2": 96,
+   "price": {
+    "advertisedDisplayValue": "12.80",
+    "advertisedValue": 12.8,
+    "displayUnitPrice": true,
+    "effectiveDisplayValue": "12.80",
+    "effectiveValue": 12.8,
+    "multiplier": 1,
+    "unitPrice": {
+     "unit": "100g",
+     "value": 2.56
+    }
+   },
+   "quantity": "500 g",
+   "quantityPrice": "2.56/100g",
+   "type": "STANDARD"
+  },
+  "productAvailability": "INSTORE_ONLY",
+  "productRange": "STANDARD",
+  "productUrls": "https://www.migros.ch/de/product/107106700000",
+  "title": "Kaffee · Film Festival",
+  "uid": 100219069,
+  "versioning": "Film Festival"
+ },
+ {
+  "brand": "Migros",
+  "description": "Migros · Gemahlener Kaffee · Crema mild",
+  "gtins": [
+   "7613312526996"
+  ],
+  "isConsignmentProduct": false,
+  "isMgbCompatible": true,
+  "migrosId": "107137200000",
+  "migrosOnlineId": "17471071",
+  "name": "Gemahlener Kaffee",
+  "offer": {
+   "badges": [
+    {
+     "description": "33%",
+     "enrichedDescription": "33%",
+     "rawDescription": "33%",
+     "type": "PERCENTAGE_PROMOTION"
+    }
+   ],
+   "channel": {
+    "offerType": "OFFLINE",
+    "region": "national"
+   },
+   "displayPrice": true,
+   "isNewOffer": false,
+   "isNotMorningDeliverable": false,
+   "isVariableWeight": false,
+   "maxOrderableQuantityV2": 96,
+   "price": {
+    "advertisedDisplayValue": "38.–",
+    "advertisedValue": 38,
+    "displayUnitPrice": false,
+    "effectiveDisplayValue": "38.–",
+    "effectiveValue": 38,
+    "multiplier": 1,
+    "unitPrice": {
+     "unit": "100g",
+     "value": 1.9
+    }
+   },
+   "priceInsteadOfLabel": "statt",
+   "promotionDateRange": {
+    "endDate": "2026-11-04",
+    "startDate": "2026-10-29"
+   },
+   "promotionPrice": {
+    "advertisedDisplayValue": "25.45",
+    "advertisedValue": 25.45,
+    "displayUnitPrice": true,
+    "effectiveDisplayValue": "25.45",
+    "effectiveValue": 25.45,
+    "multiplier": 1,
+    "unitPrice": {
+     "unit": "100g",
+     "value": 1.27
+    }
+   },
+   "quantity": "4 x 500g",
+   "quantityPrice": "1.27/100g",
+   "type": "STANDARD"
+  },
+  "productAvailability": "ONLINE_AND_INSTORE",
+  "productRange": "STANDARD",
+  "productUrls": "https://www.migros.ch/de/product/107137200000",
+  "title": "Migros · Gemahlener Kaffee · Crema mild",
+  "uid": 100218015,
+  "versioning": "Crema mild"
+ }
+]

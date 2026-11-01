@@ -119,8 +119,25 @@ class BringClient {
         }
     }
 
+    /** Offene (noch nicht abgehakte) Artikel einer Liste, jeweils mit ihrer Notiz. */
+    suspend fun getItems(session: BringSession, listUuid: String): List<BringItem> {
+        val req = Request.Builder()
+            .url("$BASE/v2/bringlists/$listUuid")
+            .get()
+            .bringHeaders(session)
+            .build()
+        val o = call(req) ?: return emptyList()
+        val purchase = o["purchase"] as? JsonArray ?: return emptyList()
+        return purchase.mapNotNull { p ->
+            val po = p.jsonObject
+            val name = po["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            BringItem(name, po["specification"]?.jsonPrimitive?.contentOrNull ?: "")
+        }
+    }
+
     /**
      * Fügt Artikel der Bring!-Liste hinzu; [BringItem.spec] erscheint als Notiz unter dem Artikel.
+     * Für einen bereits vorhandenen Artikel wird nur die Notiz ersetzt.
      * Nutzt den Einzel-Artikel-Endpunkt (PUT /v2/bringlists/{uuid} mit Form-Daten),
      * denselben wie python-bring-api/Home Assistant.
      *

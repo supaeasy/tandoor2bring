@@ -1,0 +1,59 @@
+package ch.wolffson.tandoor2bring.optimize
+
+import ch.wolffson.tandoor2bring.shop.Candidate
+import ch.wolffson.tandoor2bring.shop.Shop
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class JudgeProtocolTest {
+
+    private val session = OptimizeSession(
+        listUuid = "list",
+        createdAt = "2026-11-01T15:00",
+        items = listOf(
+            SessionItem(
+                1, "Basmati Reis", "1 kg für Biryani",
+                mapOf(
+                    "1A1" to Candidate(Shop.ALIGRO, "Tilda Basmati Reis 5 kg", "5 kg", Quantities.parse("5 kg"), 29.60),
+                    "1M1" to Candidate(Shop.MIGROS, "Anna's Best · Chicken Tikka Masala · mit Basmati Reis", "400g", Quantities.parse("400g"), 7.50)
+                )
+            ),
+            SessionItem(2, "Koriander", "für Biryani", emptyMap())
+        )
+    )
+
+    @Test
+    fun requestLeavesOutDishes() {
+        val request = JudgeProtocol.buildRequest(session)
+        assertTrue(request.contains("\"1A1\""))
+        assertTrue(request.contains("\"menge\": \"1 kg\""))
+        assertFalse("Gerichte sollen die Beurteilung nicht beeinflussen", request.contains("Biryani"))
+    }
+
+    @Test
+    fun parsesReplyWrappedInCodeFence() {
+        val text = """
+            Hier das Ergebnis:
+            ```json
+            { "artikel": [
+              { "nr": 1, "kategorie": "haltbar", "passend": [ { "id": "1A1", "qualitaet": 4, "notiz": "Markenreis" } ] },
+              { "nr": 2, "kategorie": "frisch", "passend": [] }
+            ] }
+            ```
+        """.trimIndent()
+        val judged = JudgeProtocol.judge(session, JudgeProtocol.parseReply(text))
+        assertEquals(Category.HALTBAR, judged[0].category)
+        assertEquals(1, judged[0].matches.size)
+        assertEquals(Shop.ALIGRO, judged[0].matches[0].candidate.shop)
+        assertEquals(4, judged[0].matches[0].quality)
+        assertEquals(listOf("Biryani"), judged[0].spec.dishes)
+        assertTrue(judged[1].matches.isEmpty())
+    }
+
+    @Test
+    fun sessionSurvivesRoundTrip() {
+        assertEquals(session, OptimizeSession.decode(session.encode()))
+    }
+}

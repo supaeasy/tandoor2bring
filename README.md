@@ -40,6 +40,16 @@ All credentials stay on the device only (app-private storage, token and password
 - Tandoor entries already checked off are not transferred.
 - After a successful transfer, the app deletes **all** open entries on the Tandoor shopping list that were actually transferred (including manually added ones) - the Tandoor list acts as a pure staging buffer here.
 
+## Shopping optimizer (personal build only)
+
+The cart icon opens **"Einkauf optimieren"**: for every item on the Bring! list the app searches Aligro, Migros, Aldi, Lidl and Coop, has an LLM judge which hits really match (and their quality and whether the item is meat, shelf-stable, frozen or fresh), then picks the cheapest combination of shops including driving time and writes the result back as the Bring! note, e.g. `① Aligro: Rinds-Hackfleisch 1 Kg 8 mm, 1 kg, 16.40 | 500 g für Bolognese`.
+
+- Prices: Aligro product pages (regular prices are hidden for private customers but present in the page source), Migros web shop API, Aldi Suisse product API, Lidl search API (current offers only), Coop offers via aktionis.ch (coop.ch blocks automated access, which is respected).
+- Rules: shelf-stable goods and meat may be bought in bigger packs when the per-kilo price is lower; meat prefers Aligro (bonus, configurable); fresh goods prefer matching pack sizes; an extra shop only pays off when it saves more than its driving and shopping time at the configured hourly rate (default CHF 30/h).
+- LLM hand-off (test phase): "Anfrage an Claude teilen" shares `einkauf-anfrage.json` to a Claude Cowork project whose instructions are [`app/src/main/assets/judge-prompt.md`](app/src/main/assets/judge-prompt.md) ("Anweisung kopieren" copies them). Copy Claude's JSON answer and tap "Antwort aus Zwischenablage einfügen". The same prompt and format will later go to Qwen directly.
+- Driving times: OSRM demo server, addresses geocoded via OpenStreetMap Nominatim (start Uster and nearby branches preset, editable in the settings).
+- The Play Store flavor does not contain the optimizer.
+
 ---
 
 # Tandoor2Bring - Deutsch
@@ -83,3 +93,13 @@ Alle Zugangsdaten bleiben ausschließlich lokal auf dem Gerät (App-privater Spe
 
 - Bereits abgehakte Tandoor-Einträge werden nicht übertragen.
 - Die App löscht nach erfolgreicher Übertragung **alle** offenen, tatsächlich übertragenen Einträge der Tandoor-Einkaufsliste (auch manuell hinzugefügte) – die Tandoor-Liste dient hier als reiner Zwischenpuffer.
+
+## Einkaufs-Optimierer (nur persönliche Variante)
+
+Das Einkaufswagen-Symbol öffnet **„Einkauf optimieren“**: Für jeden Artikel der Bring!-Liste sucht die App bei Aligro, Migros, Aldi, Lidl und Coop. Ein LLM beurteilt, welche Treffer wirklich passen (dazu Qualität und Kategorie: Fleisch, haltbar, tiefgekühlt oder frisch). Danach wählt die App die günstigste Kombination von Läden, Fahrzeit eingerechnet, und schreibt das Ergebnis als Notiz zurück in Bring!, z. B. `① Aligro: Rinds-Hackfleisch 1 Kg 8 mm, 1 kg, 16.40 | 500 g für Bolognese`.
+
+- Preise: Aligro-Produktseiten (Normalpreise sind für Privatkunden ausgeblendet, stehen aber im Quelltext), Migros-Webshop-API, Aldi-Suisse-Produkt-API, Lidl-Such-API (nur aktuelle Aktionen), Coop-Aktionen über aktionis.ch (coop.ch sperrt automatisierte Zugriffe, das wird respektiert).
+- Regeln: Haltbares und Fleisch dürfen in grösseren Gebinden gekauft werden, wenn der Kilopreis tiefer ist. Fleisch bevorzugt Aligro (Bonus, einstellbar). Bei Frischware hat die passende Gebindegrösse Vorrang. Ein zusätzlicher Laden lohnt sich nur, wenn er mehr spart, als Fahrt und Einkauf zum eingestellten Stundenansatz kosten (Standard CHF 30/h).
+- LLM-Übergabe (Testphase): „Anfrage an Claude teilen“ schickt `einkauf-anfrage.json` an ein Claude-Cowork-Projekt. Dessen Projektanweisung ist [`app/src/main/assets/judge-prompt.md`](app/src/main/assets/judge-prompt.md), „Anweisung kopieren“ kopiert sie. Claudes JSON-Antwort kopieren und „Antwort aus Zwischenablage einfügen“ tippen. Später geht derselbe Prompt im selben Format direkt an Qwen.
+- Fahrzeiten: OSRM-Demo-Server, Adressen über OpenStreetMap Nominatim (Start Uster und nahe Filialen voreingestellt, in den Einstellungen änderbar).
+- Die Play-Store-Variante enthält den Optimierer nicht.
