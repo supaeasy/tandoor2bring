@@ -14,9 +14,15 @@ class CoopSource : ShopSource {
     override val shop = Shop.COOP
 
     companion object {
-        fun parseAktionis(html: String): List<Candidate> =
+        /**
+         * Aktionen aus der aktionis.ch-Liste. Mit [query] bleiben nur Angebote übrig,
+         * deren Titel zum Suchbegriff passt - ohne Treffer liefert aktionis sonst
+         * beliebige Coop-Aktionen.
+         */
+        fun parseAktionis(html: String, query: String? = null): List<Candidate> =
             Jsoup.parse(html, "https://www.aktionis.ch").select(".card-wrapper").mapNotNull { card ->
                 val title = card.selectFirst(".card-title")?.text()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                if (query != null && !QueryMatch.matches(title, query)) return@mapNotNull null
                 val price = price(card.selectFirst(".price-new")?.text()) ?: return@mapNotNull null
                 val description = card.selectFirst(".card-description")?.text().orEmpty()
                 val size = Quantities.parse(title) ?: Quantities.parse(description)
@@ -41,6 +47,6 @@ class CoopSource : ShopSource {
 
     override suspend fun search(query: String, limit: Int): List<Candidate> {
         val q = URLEncoder.encode(query, "UTF-8")
-        return parseAktionis(Http.get("https://www.aktionis.ch/vendors/coop?q=$q").body).take(limit)
+        return parseAktionis(Http.get("https://www.aktionis.ch/vendors/coop?q=$q").body, query).take(limit)
     }
 }

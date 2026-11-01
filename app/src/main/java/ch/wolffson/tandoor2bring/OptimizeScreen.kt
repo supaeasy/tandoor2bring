@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +94,19 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
             }
         }
 
+        if (vm.learnedTerms > 0) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Gelernte Suchbegriffe für ${vm.learnedTerms} Artikel",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = vm::clearSearchTerms, enabled = !vm.busy) { Text("Zurücksetzen") }
+                }
+            }
+        }
+
         item {
             if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
             vm.progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -101,6 +115,15 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
 
         if (plan != null) {
             item { PlanSummary(plan, vm.travelEstimated) }
+            if (vm.improvedItems > 0) {
+                item {
+                    OutlinedButton(
+                        onClick = vm::collect,
+                        enabled = !vm.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Mit besseren Suchbegriffen neu sammeln (${vm.improvedItems})") }
+                }
+            }
             plan.stops.forEachIndexed { i, shop ->
                 val stopItems = plan.assignments.filter { it.purchase?.candidate?.shop == shop }
                 item {

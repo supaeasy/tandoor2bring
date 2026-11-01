@@ -66,12 +66,38 @@ class ShopParsersTest {
     }
 
     @Test
-    fun lidlPackSizeFromKeyfacts() {
+    fun lidlPackSizeFromKeyfactsAndNoFutureOffers() {
+        // "Käseteller" gilt erst ab 12.11. (IN_STORE_FROM_DATE_FUTURE) und fällt weg
         val hits = LidlSource.parseSearch(fixture("lidl-search.json"))
-        assertEquals(2, hits.size)
-        assertEquals("370 g", hits[0].sizeText)
-        assertEquals(12.99, hits[0].price, 0.001)
-        assertEquals(Quantity(180.0, BaseUnit.G), hits[1].size)
+        assertEquals(1, hits.size)
+        assertEquals("MILBONA Gourmet-Weichkäse", hits[0].title)
+        assertEquals("180 g/ 195 g", hits[0].sizeText)
+        assertEquals(2.99, hits[0].price, 0.001)
+        assertEquals(Quantity(180.0, BaseUnit.G), hits[0].size)
+    }
+
+    private fun lidlItem(title: String) =
+        """{"gridbox":{"data":{"fullTitle":"$title","category":"Food","price":{"price":1.39,"oldPrice":1.69},
+           "keyfacts":{"description":"<ul><li>Pro 200 g</li></ul>"},
+           "stockAvailability":{"badgeInfo":{"badges":[{"type":"IN_STORE_PAST_DATE_RANGE"}]}}}}}"""
+
+    @Test
+    fun lidlSkipsRegionalOffersOutsideGermanSwitzerland() {
+        val body = """{"items":[${lidlItem("KANIA Senf französischer Art (Aktion nur in der Westschweiz gültig)")},
+            ${lidlItem("KANIA Senf mittelscharf (Aktion nur in der Deutschschweiz gültig)")}]}"""
+        val hits = LidlSource.parseSearch(body, "Senf")
+        assertEquals(1, hits.size)
+        assertEquals("KANIA Senf mittelscharf", hits[0].title)
+        assertTrue(hits[0].isPromo)
+    }
+
+    @Test
+    fun offerFeedsAreFilteredByQuery() {
+        assertEquals(1, CoopSource.parseAktionis(fixture("aktionis-coop.html"), "Kürbis").size)
+        assertTrue(CoopSource.parseAktionis(fixture("aktionis-coop.html"), "Senf").isEmpty())
+        assertTrue(QueryMatch.matches("Zwiebeln rot, Netz", "gelbe Zwiebel"))
+        assertFalse(QueryMatch.matches("Maggi Airfryer Fajita", "Knoblauch"))
+        assertTrue("Zu kurze Begriffe filtern nicht", QueryMatch.matches("Kinder Überraschung", "Ei"))
     }
 
     @Test

@@ -21,7 +21,14 @@ object JudgeProtocol {
     data class Request(val version: Int, val hinweis: String, val artikel: List<RequestItem>)
 
     @Serializable
-    data class RequestItem(val nr: Int, val name: String, val menge: String? = null, val kandidaten: List<RequestCandidate>)
+    data class RequestItem(
+        val nr: Int,
+        val name: String,
+        val menge: String? = null,
+        /** Womit gesucht wurde (Artikelname oder früher gelernte Suchbegriffe). */
+        val suche: List<String>? = null,
+        val kandidaten: List<RequestCandidate>
+    )
 
     @Serializable
     data class RequestCandidate(
@@ -39,7 +46,13 @@ object JudgeProtocol {
     data class Reply(val artikel: List<ReplyItem> = emptyList())
 
     @Serializable
-    data class ReplyItem(val nr: Int, val kategorie: String = "frisch", val passend: List<ReplyMatch> = emptyList())
+    data class ReplyItem(
+        val nr: Int,
+        val kategorie: String = "frisch",
+        val passend: List<ReplyMatch> = emptyList(),
+        /** Vorschläge für bessere Suchbegriffe, wenn die Treffer schlecht waren. */
+        val suchbegriffe: List<String> = emptyList()
+    )
 
     @Serializable
     data class ReplyMatch(val id: String, val qualitaet: Int = 3, val notiz: String? = null)
@@ -60,6 +73,7 @@ object JudgeProtocol {
                     nr = item.nr,
                     name = item.name,
                     menge = SpecParser.parse(item.spec).quantityText,
+                    suche = item.queries.takeIf { it.isNotEmpty() && it != listOf(item.name) },
                     kandidaten = item.candidates.map { (id, c) ->
                         RequestCandidate(
                             id = id,
@@ -123,4 +137,11 @@ data class OptimizeSession(val listUuid: String, val createdAt: String, val item
 
 /** Ein Bring!-Artikel mit seiner Notiz und den Treffern, deren ID das LLM zurückgibt. */
 @Serializable
-data class SessionItem(val nr: Int, val name: String, val spec: String, val candidates: Map<String, Candidate>)
+data class SessionItem(
+    val nr: Int,
+    val name: String,
+    val spec: String,
+    val candidates: Map<String, Candidate>,
+    /** Verwendete Suchbegriffe; leer bei Sitzungen aus Version 1.4.0 (= nur der Name). */
+    val queries: List<String> = emptyList()
+)

@@ -9,6 +9,7 @@ Du bekommst eine JSON-Datei `einkauf-anfrage.json` von der App tandoor2bring. Si
    - `haltbar`: lange lagerbar (Reis, Pasta, Mehl, Konserven, Gewürze, Öl, Essig, Zucker, Kaffee …)
    - `tiefkühl`: Tiefkühlprodukte
    - `frisch`: alles, was schnell verdirbt (Gemüse, Obst, Milchprodukte, Brot, Kräuter …)
+4. **Bessere Suchbegriffe** (optional, `suchbegriffe`): Die App sucht mit dem Artikelnamen aus der Einkaufsliste, oder mit den Begriffen in `suche`, falls vorhanden. Fehlen passende Treffer oder fehlt ein Laden, der den Artikel sicher führt, dann schlag 1–2 Suchbegriffe vor, unter denen Schweizer Läden den Artikel anbieten, z. B. „Hackfleisch gemischt“ statt „Gemischtes Hack“, „Zwiebeln“ statt „gelbe Zwiebel“, „Regeneriersalz“ statt „Spülmaschinensalz“. Kurz und allgemein halten, ohne Marke. Die App merkt sich die Begriffe für die nächsten Einkäufe. Keine Vorschläge, wenn die Treffer schon gut sind oder diese Läden den Artikel nicht führen (Medikamente, Bücher, Deko).
 
 Die Menge (`menge`) steht nur zur Orientierung da. Wähle **nicht** nach Preis oder Gebinde aus; das macht die App. Gib also alle passenden Treffer an, auch die teuren.
 
@@ -26,6 +27,12 @@ Antworte **ausschliesslich** mit einem JSON-Block in genau diesem Format, ohne w
         { "id": "1A1", "qualitaet": 4, "notiz": "Rind CH/AT, frisch" },
         { "id": "1M3", "qualitaet": 3 }
       ]
+    },
+    {
+      "nr": 2,
+      "kategorie": "frisch",
+      "passend": [],
+      "suchbegriffe": ["Zwiebeln"]
     }
   ]
 }
@@ -34,3 +41,4 @@ Antworte **ausschliesslich** mit einem JSON-Block in genau diesem Format, ohne w
 - `nr` und `id` exakt aus der Anfrage übernehmen.
 - Jeder Artikel der Anfrage kommt genau einmal vor, auch wenn `passend` leer ist.
 - `notiz` ist optional und kurz (höchstens 6 Wörter).
+- `suchbegriffe` nur angeben, wenn du bessere Begriffe vorschlägst.

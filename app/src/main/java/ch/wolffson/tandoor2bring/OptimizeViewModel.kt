@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import ch.wolffson.tandoor2bring.optimize.BringNote
 import ch.wolffson.tandoor2bring.optimize.JudgeProtocol
 import ch.wolffson.tandoor2bring.optimize.OptimizeSession
+import ch.wolffson.tandoor2bring.optimize.SearchTerms
 import ch.wolffson.tandoor2bring.optimize.SessionItem
 import ch.wolffson.tandoor2bring.optimize.ShoppingOptimizer
 import ch.wolffson.tandoor2bring.optimize.ShoppingPlan
@@ -47,6 +48,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SettingsRepo(app)
     private val sessionFile = File(app.filesDir, "optimizer-session.json")
     private val shareFile = File(File(app.cacheDir, "shared"), "einkauf-anfrage.json")
+    private val terms = SearchTerms(File(app.filesDir, "search-terms.json"))
 
     var busy by mutableStateOf(false)
         private set
@@ -58,6 +60,12 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     var plan by mutableStateOf<ShoppingPlan?>(null)
         private set
     var travelEstimated by mutableStateOf(false)
+        private set
+    /** Anzahl Artikel mit gelernten Suchbegriffen. */
+    var learnedTerms by mutableStateOf(terms.size)
+        private set
+    /** Artikel, für die die letzte Antwort neue Suchbegriffe vorgeschlagen hat. */
+    var improvedItems by mutableStateOf(0)
         private set
 
     init {
@@ -72,6 +80,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy = true
             plan = null
+            improvedItems = 0
             try {
                 val s = repo.flow.first()
                 if (!s.bringConfigured) throw BringException("Bring!-Zugangsdaten fehlen (Einstellungen)")
@@ -90,12 +99,16 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 val failed = mutableMapOf<Shop, String>()
                 val sessionItems = items.mapIndexed { index, item ->
                     progress = "Suche ${index + 1}/${items.size}: ${item.name}"
-                    // Gesucht wird nur mit dem Artikelnamen - das Gericht in der Notiz bleibt aussen vor
+                    // Gesucht wird mit dem Artikelnamen bzw. gelernten Suchbegriffen -
+                    // das Gericht in der Notiz bleibt aussen vor
+                    val queries = terms.queriesFor(item.name)
                     val hits: List<Pair<Shop, List<Candidate>>> = coroutineScope {
                         sources.map { src ->
                             async {
                                 try {
-                                    src.shop to src.search(item.name, if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP)
+                                    val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
+                                    src.shop to queries.flatMap { q -> src.search(q, limit) }
+                                        .distinctBy { it.title to it.price }
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
@@ -110,7 +123,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                     hits.forEach { (shop, list) ->
                         list.forEachIndexed { k, c -> candidates["$nr${shop.code}${k + 1}"] = c }
                     }
-                    SessionItem(nr, item.name, SpecParser.original(item.spec), candidates)
+                    SessionItem(nr, item.name, SpecParser.original(item.spec), candidates, queries)
                 }
 
                 val newSession = OptimizeSession(listUuid, LocalDateTime.now().toString(), sessionItems)
@@ -163,7 +176,10 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy = true
             try {
-                val judged = JudgeProtocol.judge(current, JudgeProtocol.parseReply(text))
+                val reply = JudgeProtocol.parseReply(text)
+                improvedItems = terms.learn(current, reply)
+                learnedTerms = terms.size
+                val judged = JudgeProtocol.judge(current, reply)
                 if (judged.none { it.matches.isNotEmpty() }) {
                     throw IllegalArgumentException("Die Antwort enthält keine passenden Treffer – richtige Antwort kopiert?")
                 }
@@ -172,7 +188,10 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 val (times, estimated) = Travel.times(s.home, s.shopPlaces)
                 travelEstimated = estimated
                 plan = ShoppingOptimizer(s.optimizerConfig()).optimize(judged, times)
-                status = null
+                status = if (improvedItems > 0) {
+                    "Für $improvedItems Artikel gibt es jetzt bessere Suchbegriffe – " +
+                        "„Mit besseren Suchbegriffen neu sammeln“ sucht damit erneut."
+                } else null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -217,6 +236,13 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 busy = false
             }
         }
+    }
+
+    fun clearSearchTerms() {
+        terms.clear()
+        learnedTerms = 0
+        improvedItems = 0
+        status = "Gelernte Suchbegriffe gelöscht."
     }
 
     fun reset() {
