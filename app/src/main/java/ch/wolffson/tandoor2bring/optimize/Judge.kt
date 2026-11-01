@@ -1,6 +1,7 @@
 package ch.wolffson.tandoor2bring.optimize
 
 import ch.wolffson.tandoor2bring.shop.Candidate
+import ch.wolffson.tandoor2bring.shop.Shop
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -27,6 +28,8 @@ object JudgeProtocol {
         val menge: String? = null,
         /** Womit gesucht wurde (Artikelname oder früher gelernte Suchbegriffe). */
         val suche: List<String>? = null,
+        /** Läden, die nicht geantwortet haben - fehlende Treffer dort sagen nichts aus. */
+        @SerialName("nicht_erreichbar") val nichtErreichbar: List<String>? = null,
         val kandidaten: List<RequestCandidate>
     )
 
@@ -74,6 +77,7 @@ object JudgeProtocol {
                     name = item.name,
                     menge = SpecParser.parse(item.spec).quantityText,
                     suche = item.queries.takeIf { it.isNotEmpty() && it != listOf(item.name) },
+                    nichtErreichbar = item.failedShops.map { it.label }.ifEmpty { null },
                     kandidaten = item.candidates.map { (id, c) ->
                         RequestCandidate(
                             id = id,
@@ -143,5 +147,7 @@ data class SessionItem(
     val spec: String,
     val candidates: Map<String, Candidate>,
     /** Verwendete Suchbegriffe; leer bei Sitzungen aus Version 1.4.0 (= nur der Name). */
-    val queries: List<String> = emptyList()
+    val queries: List<String> = emptyList(),
+    /** Läden, deren Suche fehlgeschlagen ist (auch nach Wiederholungen). */
+    val failedShops: List<Shop> = emptyList()
 )

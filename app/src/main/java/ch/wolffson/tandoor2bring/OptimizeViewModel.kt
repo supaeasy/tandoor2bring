@@ -27,6 +27,7 @@ import ch.wolffson.tandoor2bring.shop.Shop
 import ch.wolffson.tandoor2bring.shop.ShopSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -96,50 +97,121 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 val sources = sources()
-                val failed = mutableMapOf<Shop, String>()
+                val errors = mutableMapOf<Shop, String>()
                 val sessionItems = items.mapIndexed { index, item ->
                     progress = "Suche ${index + 1}/${items.size}: ${item.name}"
                     // Gesucht wird mit dem Artikelnamen bzw. gelernten Suchbegriffen -
                     // das Gericht in der Notiz bleibt aussen vor
                     val queries = terms.queriesFor(item.name)
-                    val hits: List<Pair<Shop, List<Candidate>>> = coroutineScope {
-                        sources.map { src ->
-                            async {
-                                try {
-                                    val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
-                                    src.shop to queries.flatMap { q -> src.search(q, limit) }
-                                        .distinctBy { it.title to it.price }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    failed[src.shop] = e.message ?: e.javaClass.simpleName
-                                    src.shop to emptyList()
-                                }
-                            }
-                        }.map { it.await() }
-                    }
+                    val outcome = searchShops(sources, queries)
+                    errors.putAll(outcome.errors)
                     val nr = index + 1
-                    val candidates = linkedMapOf<String, Candidate>()
-                    hits.forEach { (shop, list) ->
-                        list.forEachIndexed { k, c -> candidates["$nr${shop.code}${k + 1}"] = c }
-                    }
-                    SessionItem(nr, item.name, SpecParser.original(item.spec), candidates, queries)
+                    SessionItem(
+                        nr, item.name, SpecParser.original(item.spec),
+                        candidateIds(nr, outcome.hits, linkedMapOf()), queries, outcome.errors.keys.toList()
+                    )
                 }
-
-                val newSession = OptimizeSession(listUuid, LocalDateTime.now().toString(), sessionItems)
-                sessionFile.writeText(newSession.encode())
-                shareFile.parentFile?.mkdirs()
-                shareFile.writeText(JudgeProtocol.buildRequest(newSession))
-                session = newSession
+                store(OptimizeSession(listUuid, LocalDateTime.now().toString(), sessionItems))
 
                 val total = sessionItems.sumOf { it.candidates.size }
-                status = buildString {
-                    append("${sessionItems.size} Artikel, $total Treffer gesammelt. Jetzt an Claude teilen.")
-                    if (failed.isNotEmpty()) {
-                        append("\nNicht erreichbar: ")
-                        append(failed.entries.joinToString("; ") { "${it.key.label} (${it.value})" })
+                status = "${sessionItems.size} Artikel, $total Treffer gesammelt. Jetzt an Claude teilen." +
+                    failureNote(sessionItems, errors)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status = "Fehler: ${e.message}"
+            } finally {
+                progress = null
+                busy = false
+            }
+        }
+    }
+
+    private class SearchOutcome(val hits: Map<Shop, List<Candidate>>, val errors: Map<Shop, String>)
+
+    /**
+     * Sucht in allen [sources] parallel. Ein Laden, der auch nach den Wiederholungen
+     * in [ch.wolffson.tandoor2bring.shop.Http] nicht antwortet, landet in
+     * [SearchOutcome.errors] - so wird er nicht still als "keine Treffer" gezählt.
+     */
+    private suspend fun searchShops(sources: List<ShopSource>, queries: List<String>): SearchOutcome =
+        coroutineScope {
+            val results = sources.map { src ->
+                async {
+                    try {
+                        val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
+                        src.shop to Result.success(
+                            queries.flatMap { q -> src.search(q, limit) }.distinctBy { it.title to it.price }
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        src.shop to Result.failure<List<Candidate>>(e)
                     }
                 }
+            }.awaitAll()
+            SearchOutcome(
+                hits = results.mapNotNull { (shop, r) -> r.getOrNull()?.let { shop to it } }.toMap(),
+                errors = results.mapNotNull { (shop, r) ->
+                    r.exceptionOrNull()?.let { shop to (it.message ?: it.javaClass.simpleName) }
+                }.toMap()
+            )
+        }
+
+    /** Vergibt die IDs, unter denen das LLM die Treffer zurückmeldet ("3A1" = Artikel 3, Aligro, Treffer 1). */
+    private fun candidateIds(
+        nr: Int,
+        hits: Map<Shop, List<Candidate>>,
+        into: LinkedHashMap<String, Candidate>
+    ): Map<String, Candidate> {
+        hits.forEach { (shop, list) ->
+            list.forEachIndexed { k, c -> into["$nr${shop.code}${k + 1}"] = c }
+        }
+        return into
+    }
+
+    private fun store(newSession: OptimizeSession) {
+        sessionFile.writeText(newSession.encode())
+        shareFile.parentFile?.mkdirs()
+        shareFile.writeText(JudgeProtocol.buildRequest(newSession))
+        session = newSession
+    }
+
+    private fun failureNote(items: List<SessionItem>, errors: Map<Shop, String>): String {
+        val affected = items.filter { it.failedShops.isNotEmpty() }
+        if (affected.isEmpty()) return ""
+        return "
+⚠ Bei ${affected.size} Artikeln waren Läden nicht erreichbar: " +
+            affected.joinToString("; ") { i -> "${i.name} (${i.failedShops.joinToString { it.label }})" } +
+            ". „Fehlgeschlagene nachladen“ versucht es nochmals.
+Grund: " +
+            errors.entries.joinToString("; ") { "${it.key.label}: ${it.value}" }
+    }
+
+    /** Sucht nur bei Artikeln und Läden nochmals, die beim Sammeln nicht geantwortet haben. */
+    fun retryFailed() {
+        val current = session ?: return
+        viewModelScope.launch {
+            busy = true
+            plan = null
+            try {
+                val byShop = sources().associateBy { it.shop }
+                val errors = mutableMapOf<Shop, String>()
+                val todo = current.items.count { it.failedShops.isNotEmpty() }
+                var done = 0
+                val items = current.items.map { item ->
+                    if (item.failedShops.isEmpty()) return@map item
+                    progress = "Nachladen ${++done}/$todo: ${item.name}"
+                    val outcome = searchShops(item.failedShops.mapNotNull { byShop[it] }, item.queries.ifEmpty { listOf(item.name) })
+                    errors.putAll(outcome.errors)
+                    item.copy(
+                        candidates = candidateIds(item.nr, outcome.hits, LinkedHashMap(item.candidates)),
+                        failedShops = outcome.errors.keys.toList()
+                    )
+                }
+                store(current.copy(items = items))
+                status = "Nachgeladen: ${items.sumOf { it.candidates.size } - current.items.sumOf { it.candidates.size }} " +
+                    "neue Treffer. Jetzt an Claude teilen." + failureNote(items, errors)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

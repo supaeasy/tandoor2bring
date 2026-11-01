@@ -1,6 +1,7 @@
 package ch.wolffson.tandoor2bring.shop
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Headers
@@ -34,21 +35,38 @@ internal object Http {
     suspend fun postJson(url: String, body: String, headers: Map<String, String> = emptyMap()): Response =
         execute(Request.Builder().url(url).post(body.toRequestBody("application/json".toMediaType())), headers)
 
+    /**
+     * Netzwerkfehler, 5xx und 429 gelten als vorübergehend und werden mit
+     * wachsender Pause wiederholt (z. B. kurzer Netzwechsel unterwegs). Alles
+     * andere (403 = gesperrt, 404) ist sofort endgültig.
+     */
     private suspend fun execute(builder: Request.Builder, headers: Map<String, String>): Response =
         withContext(Dispatchers.IO) {
             builder.header("User-Agent", USER_AGENT)
             headers.forEach { (k, v) -> builder.header(k, v) }
             val req = builder.build()
-            try {
-                client.newCall(req).execute().use { resp ->
-                    val body = resp.body?.string().orEmpty()
-                    if (!resp.isSuccessful) {
-                        throw ShopException("${req.url.host}: HTTP ${resp.code}")
+            var attempt = 1
+            while (true) {
+                val error = try {
+                    client.newCall(req).execute().use { resp ->
+                        val body = resp.body?.string().orEmpty()
+                        if (resp.isSuccessful) return@withContext Response(body, resp.headers)
+                        val transient = resp.code in 500..599 || resp.code == 429
+                        val e = ShopException("${req.url.host}: HTTP ${resp.code}")
+                        if (!transient) throw e
+                        e
                     }
-                    Response(body, resp.headers)
+                } catch (e: IOException) {
+                    ShopException("${req.url.host} nicht erreichbar: ${e.message}")
                 }
-            } catch (e: IOException) {
-                throw ShopException("${req.url.host} nicht erreichbar: ${e.message}")
+                if (attempt >= MAX_ATTEMPTS) throw error
+                delay(RETRY_DELAY_MS * attempt)
+                attempt++
             }
+            @Suppress("UNREACHABLE_CODE")
+            throw IllegalStateException()
         }
+
+    private const val MAX_ATTEMPTS = 3
+    private const val RETRY_DELAY_MS = 1500L
 }

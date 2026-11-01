@@ -55,5 +55,16 @@ class JudgeProtocolTest {
     @Test
     fun sessionSurvivesRoundTrip() {
         assertEquals(session, OptimizeSession.decode(session.encode()))
+        val withFailures = session.copy(items = session.items.map { it.copy(failedShops = listOf(Shop.ALIGRO, Shop.COOP)) })
+        assertEquals(withFailures, OptimizeSession.decode(withFailures.encode()))
+    }
+
+    @Test
+    fun requestFlagsUnreachableShops() {
+        val s = session.copy(items = listOf(session.items[0], session.items[1].copy(failedShops = listOf(Shop.MIGROS, Shop.ALDI))))
+        val request = JudgeProtocol.buildRequest(s)
+        assertTrue(request.contains("\"nicht_erreichbar\""))
+        assertTrue(request.contains("\"Migros\""))
+        assertEquals("nur beim betroffenen Artikel", 1, Regex("nicht_erreichbar").findAll(request).count())
     }
 }

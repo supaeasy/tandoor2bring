@@ -17,10 +17,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,14 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
     val clipboard = LocalClipboardManager.current
     val session = vm.session
     val plan = vm.plan
+
+    // Während des Sammelns Bildschirm anlassen: im Hintergrund kappt Android
+    // Apps oft das Netz, und die restlichen Läden würden nicht mehr antworten
+    val view = LocalView.current
+    DisposableEffect(vm.busy) {
+        view.keepScreenOn = vm.busy
+        onDispose { view.keepScreenOn = false }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -65,6 +75,14 @@ fun OptimizeScreen(vm: OptimizeViewModel, listName: String, modifier: Modifier =
                         "(${session.createdAt.take(16).replace('T', ' ')})",
                     style = MaterialTheme.typography.bodySmall
                 )
+                val failed = session.items.count { it.failedShops.isNotEmpty() }
+                if (failed > 0) {
+                    OutlinedButton(
+                        onClick = vm::retryFailed,
+                        enabled = !vm.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Fehlgeschlagene nachladen ($failed Artikel)") }
+                }
                 Button(
                     onClick = { vm.shareIntent()?.let { context.startActivity(it) } },
                     enabled = !vm.busy,
