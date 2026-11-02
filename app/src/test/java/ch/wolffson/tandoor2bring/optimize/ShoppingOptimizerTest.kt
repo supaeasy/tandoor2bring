@@ -90,10 +90,15 @@ class ShoppingOptimizerTest {
         assertEquals(1.25 + 2.90, lidlAndMigros.payNow, 0.001)
         assertTrue(plan.variants.zipWithNext().all { (a, b) -> a.cost <= b.cost })
 
-        // Vergleich: ganzer Warenkorb in je einem Laden, Läden ohne Treffer separat
-        assertEquals(listOf(Shop.MIGROS, Shop.LIDL), plan.singleShops.map { it.stops.single() })
-        assertEquals(1.75 + 2.90, plan.singleShops[0].payNow, 0.001)
-        assertEquals(1, plan.singleShops[1].missing)
+        // Vergleich pro Laden über dieselben Artikel, Läden ohne Treffer separat
+        assertEquals(listOf(Shop.LIDL, Shop.MIGROS), plan.singleShops.map { it.shop })
+        val lidl = plan.singleShops[0]
+        assertEquals(1, lidl.items)
+        assertEquals(1.25, lidl.payHere, 0.001)
+        assertEquals(1.75, lidl.payInPlan, 0.001)
+        assertEquals(0.50, lidl.saving, 0.001)
+        assertEquals(0.0, plan.singleShops[1].saving, 0.001)
+        assertEquals(2, plan.singleShops[1].items)
         assertEquals(2, plan.findable)
         assertEquals(listOf(Shop.ALIGRO, Shop.ALDI, Shop.DENNER, Shop.COOP), plan.shopsWithoutHits)
     }

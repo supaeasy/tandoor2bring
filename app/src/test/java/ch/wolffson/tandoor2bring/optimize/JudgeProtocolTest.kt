@@ -53,6 +53,20 @@ class JudgeProtocolTest {
     }
 
     @Test
+    fun substitutesOnlyWhenNothingExact() {
+        fun reply(vararg m: JudgeProtocol.ReplyMatch) = JudgeProtocol.Reply(listOf(JudgeProtocol.ReplyItem(1, "haltbar", m.toList())))
+        val exact = JudgeProtocol.ReplyMatch("1A1", 3)
+        val substitute = JudgeProtocol.ReplyMatch("1M1", 3, ersatz = true)
+        val both = JudgeProtocol.judge(session, reply(exact, substitute))[0].matches
+        assertEquals(listOf(Shop.ALIGRO), both.map { it.candidate.shop })
+        val onlySubstitute = JudgeProtocol.judge(session, reply(substitute))[0].matches
+        assertEquals(listOf(Shop.MIGROS), onlySubstitute.map { it.candidate.shop })
+        // Antworten ohne das Feld (ältere Cowork-Projekte) gelten als genau
+        val parsed = JudgeProtocol.parseReply("""{"artikel":[{"nr":1,"passend":[{"id":"1M1"}]}]}""")
+        assertEquals(1, JudgeProtocol.judge(session, parsed)[0].matches.size)
+    }
+
+    @Test
     fun analysisContainsCandidatesAndVerdict() {
         val reply = JudgeProtocol.Reply(listOf(JudgeProtocol.ReplyItem(1, "haltbar", listOf(JudgeProtocol.ReplyMatch("1A1", 4)))))
         val analysis = JudgeProtocol.buildAnalysis(session, reply)

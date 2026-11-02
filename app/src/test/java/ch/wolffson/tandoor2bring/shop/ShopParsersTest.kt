@@ -147,6 +147,25 @@ class ShopParsersTest {
     }
 
     @Test
+    fun queryVariantsPutNounFirstThenDropAdjectives() {
+        assertEquals(listOf("geriebener Sbrinz", "Sbrinz gerieben", "Sbrinz"), QueryMatch.variants("geriebener Sbrinz"))
+        assertEquals(listOf("gelbe Zwiebeln", "Zwiebeln gelb", "Zwiebeln", "Zwiebel"), QueryMatch.variants("gelbe Zwiebeln"))
+        assertEquals(listOf("Rote Linsen", "Linsen rot", "Linsen", "Linse"), QueryMatch.variants("Rote Linsen"))
+        assertEquals(listOf("Tomate", "Tomaten"), QueryMatch.variants("Tomate"))
+        assertEquals(listOf("Basmati Reis"), QueryMatch.variants("Basmati Reis"))
+        assertEquals("gerieben", QueryMatch.baseForm("gerieben"))
+        assertEquals("gehackt", QueryMatch.baseForm("gehackten"))
+    }
+
+    @Test
+    fun containsAllNeedsTheForm() {
+        assertTrue(QueryMatch.containsAll("M-Classic Sbrinz AOP gerieben 120g", "geriebener Sbrinz"))
+        assertFalse(QueryMatch.containsAll("Sbrinz AOP am Stück", "geriebener Sbrinz"))
+        assertTrue(QueryMatch.containsAll("Zwiebeln gelb 1 kg", "Gelbe Zwiebeln"))
+        assertFalse(QueryMatch.containsAll("Zespri Kiwi gelb", "gelbe Zwiebeln"))
+    }
+
+    @Test
     fun simplifiedQueryDropsAdjectives() {
         assertEquals("Zwiebeln", QueryMatch.simplified("gelbe Zwiebeln"))
         assertEquals("Zwiebeln", QueryMatch.simplified("Gelbe Zwiebeln"))

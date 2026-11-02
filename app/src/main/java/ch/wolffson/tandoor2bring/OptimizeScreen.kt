@@ -234,14 +234,18 @@ private fun PlanSummary(plan: ShoppingPlan, estimated: Boolean) {
             }
             if (best != null && (plan.singleShops.isNotEmpty() || plan.shopsWithoutHits.isNotEmpty())) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text("Alles in einem Laden", style = MaterialTheme.typography.labelMedium)
-                plan.singleShops.forEach { v ->
-                    val diff = v.cost - best.cost
+                Text("Einzelne Läden (gleiche Artikel wie in der Tour)", style = MaterialTheme.typography.labelMedium)
+                plan.singleShops.forEach { c ->
+                    val verdict = when {
+                        c.saving > 0.005 -> "${c.shop.label} CHF ${BringNote.chf(c.saving)} günstiger"
+                        c.saving < -0.005 -> "${c.shop.label} CHF ${BringNote.chf(-c.saving)} teurer"
+                        else -> "gleich teuer"
+                    }
                     Text(
-                        "${v.stops.single().label}: CHF ${BringNote.chf(v.payNow)} für " +
-                            "${plan.findable - v.missing} von ${plan.findable} Artikeln, " +
-                            "${v.totalMinutes.roundToInt()} Min." +
-                            if (diff < 0.005) " → gewählt" else " → insgesamt CHF ${BringNote.chf(diff)} schlechter",
+                        "${c.shop.label}: ${c.items} von ${plan.findable} Artikeln CHF ${BringNote.chf(c.payHere)}, " +
+                            "in der Tour CHF ${BringNote.chf(c.payInPlan)} → $verdict" +
+                            (if (c.onlyHere > 0) "; dazu ${c.onlyHere} Artikel, die nur hier zu finden sind" else "") +
+                            " · ${c.minutes.roundToInt()} Min. allein",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

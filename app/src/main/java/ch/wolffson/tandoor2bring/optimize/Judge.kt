@@ -60,7 +60,13 @@ object JudgeProtocol {
     )
 
     @Serializable
-    data class ReplyMatch(val id: String, val qualitaet: Int = 3, val notiz: String? = null)
+    data class ReplyMatch(
+        val id: String,
+        val qualitaet: Int = 3,
+        val notiz: String? = null,
+        /** Verwendbar, aber nicht genau das Gesuchte (Sbrinz am Stück statt gerieben). */
+        val ersatz: Boolean = false
+    )
 
     // Felder mit Standardwert (z. B. null) werden nicht geschrieben - hält die Anfrage kompakt
     private val json = Json {
@@ -120,18 +126,22 @@ object JudgeProtocol {
         else -> Category.FRISCH
     }
 
-    /** Verbindet Antwort und Sitzung; Artikel ohne Antwort gelten als frisch und ohne Treffer. */
+    /**
+     * Verbindet Antwort und Sitzung; Artikel ohne Antwort gelten als frisch und ohne
+     * Treffer. Gibt es in irgendeinem Laden genau das Gesuchte, fallen die Ersatz-Treffer
+     * weg - sonst würde der günstigere Block Sbrinz den geriebenen verdrängen.
+     */
     fun judge(session: OptimizeSession, reply: Reply): List<JudgedItem> {
         val byNr = reply.artikel.associateBy { it.nr }
         return session.items.map { item ->
             val r = byNr[item.nr]
+            val known = r?.passend.orEmpty().filter { it.id in item.candidates }
+            val chosen = known.filterNot { it.ersatz }.ifEmpty { known }
             JudgedItem(
                 name = item.name,
                 spec = SpecParser.parse(item.spec),
                 category = r?.let { category(it.kategorie) } ?: Category.FRISCH,
-                matches = r?.passend.orEmpty().mapNotNull { m ->
-                    item.candidates[m.id]?.let { Match(it, m.qualitaet) }
-                }
+                matches = chosen.map { Match(item.candidates.getValue(it.id), it.qualitaet) }
             )
         }
     }

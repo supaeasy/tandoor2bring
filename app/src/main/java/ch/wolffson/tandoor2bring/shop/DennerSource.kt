@@ -11,8 +11,8 @@ import java.util.Locale
 /**
  * Produktsuche von denner.ch (dieselbe Schnittstelle wie die Suche auf der Website).
  * Online ist nur ein Teil des Sortiments, dafür mit Normal- und Aktionspreisen.
- * Die Suche ist unscharf ("gelbe Zwiebeln" findet "Kiwi gelb"); enthält kein Treffer
- * alle Suchwörter, sucht die App zusätzlich ohne Adjektive.
+ * Die Suche ist unscharf ("gelbe Zwiebeln" findet "Kiwi gelb"); weitere Suchvarianten
+ * probiert die App selbst (siehe QueryMatch.variants).
  */
 class DennerSource : ShopSource {
 
@@ -70,23 +70,14 @@ class DennerSource : ShopSource {
         }
     }
 
-    private suspend fun query(q: String): List<Candidate> {
+    override suspend fun search(query: String, limit: Int): List<Candidate> {
         val body = buildJsonObject {
             put("mode", "products")
             put("lang", "de")
-            put("q", q)
+            put("q", query)
             put("type", "product")
             put("hitsPerPage", HITS)
         }.toString()
-        return parseSearch(Http.postJson(URL, body).body)
-    }
-
-    override suspend fun search(query: String, limit: Int): List<Candidate> {
-        val hits = query(query)
-        val stems = QueryMatch.stems(query)
-        val exact = hits.any { c -> c.title.lowercase(Locale.ROOT).let { t -> stems.all { t.contains(it) } } }
-        val simpler = QueryMatch.simplified(query)
-        val extra = if (!exact && simpler != null) query(simpler) else emptyList()
-        return (extra + hits).distinctBy { it.url ?: it.title }.take(limit)
+        return parseSearch(Http.postJson(URL, body).body).take(limit)
     }
 }

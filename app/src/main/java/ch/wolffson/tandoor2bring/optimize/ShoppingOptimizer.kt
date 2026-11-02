@@ -65,6 +65,23 @@ data class Variant(
     val cost: Double
 )
 
+/**
+ * Ein einzelner Laden gegen die gewählte Tour, verglichen über dieselben Artikel:
+ * was der Laden hat, kostet dort [payHere] und in der Tour [payInPlan].
+ */
+data class ShopComparison(
+    val shop: Shop,
+    val items: Int,
+    val payHere: Double,
+    val payInPlan: Double,
+    /** Artikel, die dieser Laden hat, die gewählte Tour aber nicht. */
+    val onlyHere: Int,
+    /** Fahrt hin und zurück plus Einkaufszeit, wenn man nur diesen Laden besucht. */
+    val minutes: Double
+) {
+    val saving: Double get() = payInPlan - payHere
+}
+
 data class ShoppingPlan(
     /** Läden in Fahrreihenfolge. */
     val stops: List<Shop>,
@@ -74,8 +91,8 @@ data class ShoppingPlan(
     val totalMinutes: Double,
     /** Die günstigsten Kombinationen, beginnend mit der gewählten. */
     val variants: List<Variant> = emptyList(),
-    /** Zum Vergleich: der ganze Warenkorb in je einem einzigen Laden, günstigster zuerst. */
-    val singleShops: List<Variant> = emptyList(),
+    /** Zum Vergleich: jeder Laden einzeln gegen die Tour, grösstes Sparpotenzial zuerst. */
+    val singleShops: List<ShopComparison> = emptyList(),
     /** Läden ohne einen einzigen passenden Treffer. */
     val shopsWithoutHits: List<Shop> = emptyList(),
     /** Artikel mit mindestens einem passenden Treffer in irgendeinem Laden. */
@@ -217,7 +234,18 @@ class ShoppingOptimizer(private val config: OptimizerConfig = OptimizerConfig())
             driveMinutes = bestDrive,
             totalMinutes = best.totalMinutes,
             variants = variants.take(4).map { it.first },
-            singleShops = variants.map { it.first }.filter { it.stops.size == 1 },
+            singleShops = shops.map { shop ->
+                val here = assignments.mapNotNull { a -> bestIn(a.item, setOf(shop))?.let { a to it } }
+                val both = here.filter { (a, _) -> a.purchase != null }
+                ShopComparison(
+                    shop = shop,
+                    items = both.size,
+                    payHere = both.sumOf { (_, p) -> p.payNow },
+                    payInPlan = both.sumOf { (a, _) -> a.purchase!!.payNow },
+                    onlyHere = here.size - both.size,
+                    minutes = variants.first { it.first.stops == listOf(shop) }.first.totalMinutes
+                )
+            }.sortedByDescending { it.saving },
             shopsWithoutHits = available.filter { it !in shops },
             findable = findable.size
         )

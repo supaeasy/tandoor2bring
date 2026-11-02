@@ -47,6 +47,11 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         private const val HITS_PER_SHOP = 8
         private const val ALIGRO_HITS = 6 // jede Aligro-Treffer braucht einen eigenen Seitenabruf
+        /** Höchstens so viele Treffer pro Laden und Artikel gehen ans LLM (aus allen Suchvarianten). */
+        private const val MAX_HITS_PER_SHOP = 12
+        /** Suchvarianten pro Begriff ([QueryMatch.variants]); Aligro und Lidl-Sortiment rufen pro Treffer eine Seite ab. */
+        private const val MAX_VARIANTS = 4
+        private const val MAX_VARIANTS_PAGES = 2
     }
 
     private val repo = SettingsRepo(app)
@@ -260,14 +265,9 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
             val results = sources.map { src ->
                 async {
                     try {
-                        val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
-                        src.shop to Result.success(
-                            queries.flatMap { q ->
-                                src.search(q, limit).ifEmpty {
-                                    QueryMatch.simplified(q)?.let { src.search(it, limit) }.orEmpty()
-                                }
-                            }.distinctBy { it.title to it.price }
-                        )
+                        src.shop to Result.success(queries.flatMap { q -> searchVariants(src, q) }
+                            .distinctBy { it.title to it.price }
+                            .take(MAX_HITS_PER_SHOP))
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -282,6 +282,25 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 }.toMap()
             )
         }
+
+    /**
+     * Probiert die Suchvarianten eines Begriffs der Reihe nach, bis ein Treffer alle
+     * Wörter enthält ("Sbrinz gerieben" für "geriebener Sbrinz"). Gesammelt wird aus
+     * allen probierten Varianten; Treffer mit allen Wörtern kommen nach vorne, damit
+     * nicht einfach der erstbeste (ein Block Sbrinz) zum Vergleich geht.
+     */
+    private suspend fun searchVariants(src: ShopSource, query: String): List<Candidate> {
+        val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
+        val tries = if (src.shop == Shop.ALIGRO || src.shop == Shop.LIDL) MAX_VARIANTS_PAGES else MAX_VARIANTS
+        val found = mutableListOf<Candidate>()
+        for (variant in QueryMatch.variants(query).take(tries)) {
+            val hits = src.search(variant, limit)
+            found += hits
+            if (hits.any { QueryMatch.containsAll(it.title, query) }) break
+        }
+        return found.distinctBy { it.title to it.price }
+            .sortedByDescending { QueryMatch.containsAll(it.title, query) }
+    }
 
     /** Vergibt die IDs, unter denen das LLM die Treffer zurückmeldet ("3A1" = Artikel 3, Aligro, Treffer 1). */
     private fun candidateIds(
