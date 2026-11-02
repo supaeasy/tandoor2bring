@@ -1,0 +1,151 @@
+{
+ "products": [
+  {
+   "code": "103615",
+   "name": "<em class=\"search-results-highlight\">Barilla Spaghetti 5 kg</em>",
+   "brand": "Barilla",
+   "price": {
+    "currencyIso": "CHF",
+    "formattedValue": "CHF 10.95",
+    "priceType": "BUY",
+    "value": 10.95
+   },
+   "categories": [
+    {
+     "code": "M_ROOT",
+     "name": "Root"
+    },
+    {
+     "code": "M_SHOP",
+     "name": "Shop"
+    },
+    {
+     "code": "m_10000",
+     "name": "Supermarkt & Weine"
+    },
+    {
+     "code": "m_10100",
+     "name": "Lebensmittel"
+    },
+    {
+     "code": "m_10106",
+     "name": "Vorräte"
+    }
+   ],
+   "url": "/supermarkt-weine/lebensmittel/vorraete/barilla-spaghetti-5-kg/p/103615",
+   "purchasable": true
+  },
+  {
+   "code": "393354",
+   "name": "<em class=\"search-results-highlight\">Barilla Spaghetti Nr.5 6</em> x 500 g",
+   "brand": "Barilla",
+   "price": {
+    "currencyIso": "CHF",
+    "formattedValue": "CHF 7.50",
+    "priceType": "BUY",
+    "value": 7.5
+   },
+   "categories": [
+    {
+     "code": "M_ROOT",
+     "name": "Root"
+    },
+    {
+     "code": "M_SHOP",
+     "name": "Shop"
+    },
+    {
+     "code": "m_10000",
+     "name": "Supermarkt & Weine"
+    },
+    {
+     "code": "m_10100",
+     "name": "Lebensmittel"
+    },
+    {
+     "code": "m_10101",
+     "name": "Teigwaren"
+    }
+   ],
+   "url": "/supermarkt-weine/lebensmittel/teigwaren/barilla-spaghetti-nr.5-6-x-500-g/p/393354",
+   "purchasable": true
+  },
+  {
+   "code": "440751",
+   "name": "<em class=\"search-results-highlight\">De Cecco Spaghetti 3 x 500</em> g",
+   "brand": "De Cecco",
+   "price": {
+    "currencyIso": "CHF",
+    "formattedValue": "CHF 4.95",
+    "priceType": "BUY",
+    "value": 4.95
+   },
+   "categories": [
+    {
+     "code": "M_ROOT",
+     "name": "Root"
+    },
+    {
+     "code": "M_SHOP",
+     "name": "Shop"
+    },
+    {
+     "code": "m_10000",
+     "name": "Supermarkt & Weine"
+    },
+    {
+     "code": "m_10100",
+     "name": "Lebensmittel"
+    },
+    {
+     "code": "m_10101",
+     "name": "Teigwaren"
+    }
+   ],
+   "url": "/supermarkt-weine/lebensmittel/teigwaren/de-cecco-spaghetti-3-x-500-g/p/440751",
+   "purchasable": true
+  },
+  {
+   "code": "327184",
+   "name": "<em class=\"search-results-highlight\">Rummo Spaghetti Nr. 3 1</em> kg",
+   "brand": "Rummo",
+   "price": {
+    "currencyIso": "CHF",
+    "formattedValue": "CHF 3.25",
+    "priceType": "BUY",
+    "value": 3.25
+   },
+   "categories": [
+    {
+     "code": "M_ROOT",
+     "name": "Root"
+    },
+    {
+     "code": "M_SHOP",
+     "name": "Shop"
+    },
+    {
+     "code": "m_10000",
+     "name": "Supermarkt & Weine"
+    },
+    {
+     "code": "m_10100",
+     "name": "Lebensmittel"
+    },
+    {
+     "code": "m_10106",
+     "name": "Vorräte"
+    }
+   ],
+   "url": "/supermarkt-weine/lebensmittel/vorraete/rummo-spaghetti-nr.-3-1-kg/p/327184",
+   "purchasable": true
+  }
+ ],
+ "pagination": {
+  "currentPage": 0,
+  "pageSize": 4,
+  "sort": "relevance",
+  "totalPages": 4,
+  "totalResults": 15
+ }
+}

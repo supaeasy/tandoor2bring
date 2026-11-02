@@ -100,7 +100,7 @@ class ShoppingOptimizerTest {
         assertEquals(0.0, plan.singleShops[1].saving, 0.001)
         assertEquals(2, plan.singleShops[1].items)
         assertEquals(2, plan.findable)
-        assertEquals(listOf(Shop.ALIGRO, Shop.ALDI, Shop.DENNER, Shop.COOP), plan.shopsWithoutHits)
+        assertEquals(listOf(Shop.ALIGRO, Shop.ALDI, Shop.DENNER, Shop.OTTOS, Shop.VOLG, Shop.COOP), plan.shopsWithoutHits)
     }
 
     @Test

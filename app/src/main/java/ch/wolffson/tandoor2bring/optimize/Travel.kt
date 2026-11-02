@@ -38,7 +38,9 @@ data class Place(val address: String, val lat: Double, val lon: Double) {
             Shop.COOP to Place("Bankstrasse, 8610 Uster", 47.35165, 8.71612),
             Shop.ALDI to Place("Industriepark 10, 8610 Uster", 47.35799, 8.70795),
             Shop.LIDL to Place("Gschwaderstrasse 24, 8610 Uster", 47.35675, 8.71092),
-            Shop.DENNER to Place("Zürichstrasse 20, 8610 Uster", 47.35027, 8.71544)
+            Shop.DENNER to Place("Zürichstrasse 20, 8610 Uster", 47.35027, 8.71544),
+            Shop.OTTOS to Place("Büelstrasse 40, 8604 Volketswil", 47.39445, 8.65951),
+            Shop.VOLG to Place("Krämerackerstrasse 22, 8610 Uster", 47.34971, 8.70849)
         )
     }
 }

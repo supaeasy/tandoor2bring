@@ -9,6 +9,8 @@ enum class Shop(val label: String, val code: Char) {
     ALDI("Aldi", 'D'),
     LIDL("Lidl", 'L'),
     DENNER("Denner", 'N'),
+    OTTOS("Otto's", 'O'),
+    VOLG("Volg", 'V'),
     COOP("Coop", 'C')
 }
 
@@ -40,4 +42,7 @@ interface ShopSource {
 
     /** Bis zu [limit] Treffer für einen Suchbegriff; Artikel ohne Preis werden ausgelassen. */
     suspend fun search(query: String, limit: Int): List<Candidate>
+
+    /** Wie viele Suchvarianten pro Begriff probiert werden (teure Quellen weniger). */
+    val maxVariants: Int get() = 4
 }

@@ -1,0 +1,59 @@
+[
+ {
+  "name": "Agri Natura Zwiebeln 500g",
+  "permalink": "https://www.volgshop.ch/product/agri-natura-zwiebeln-500g-2/",
+  "on_sale": false,
+  "prices": {
+   "price": "105",
+   "regular_price": "105",
+   "sale_price": "105",
+   "currency_minor_unit": 2
+  },
+  "categories": [
+   {
+    "name": "Früchte, Gemüse &amp; Salatsaucen"
+   },
+   {
+    "name": "Gemüse"
+   }
+  ]
+ },
+ {
+  "name": "Chirat Silberzwiebeln 265g",
+  "permalink": "https://www.volgshop.ch/product/chirat-silberzwiebeln-235g/",
+  "on_sale": false,
+  "prices": {
+   "price": "495",
+   "regular_price": "495",
+   "sale_price": "495",
+   "currency_minor_unit": 2
+  },
+  "categories": [
+   {
+    "name": "Konserven"
+   },
+   {
+    "name": "Teigwaren, Würzmittel &amp; Konserven"
+   }
+  ]
+ },
+ {
+  "name": "Testaktion Agri Natura Zwiebeln 500g",
+  "permalink": "https://www.volgshop.ch/product/agri-natura-zwiebeln-500g-2/",
+  "on_sale": true,
+  "prices": {
+   "price": "95",
+   "regular_price": "105",
+   "sale_price": "95",
+   "currency_minor_unit": 2
+  },
+  "categories": [
+   {
+    "name": "Früchte, Gemüse &amp; Salatsaucen"
+   },
+   {
+    "name": "Gemüse"
+   }
+  ]
+ }
+]

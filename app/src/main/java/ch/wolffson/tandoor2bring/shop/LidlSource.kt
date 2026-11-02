@@ -16,6 +16,9 @@ class LidlSource(private val sortiment: LidlSortiment = LidlSortiment()) : ShopS
 
     override val shop = Shop.LIDL
 
+    // Sortiments-Treffer brauchen je einen Seitenabruf
+    override val maxVariants = 2
+
     companion object {
         private const val SORTIMENT_HITS = 5
 

@@ -13,6 +13,9 @@ class CoopSource : ShopSource {
 
     override val shop = Shop.COOP
 
+    // Nur Aktionen, mehr Varianten bringen wenig
+    override val maxVariants = 2
+
     companion object {
         /**
          * Aktionen aus der aktionis.ch-Liste. Mit [query] bleiben nur Angebote übrig,

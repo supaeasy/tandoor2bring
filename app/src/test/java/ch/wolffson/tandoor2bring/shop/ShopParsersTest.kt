@@ -147,6 +147,30 @@ class ShopParsersTest {
     }
 
     @Test
+    fun ottosFoodOnlyWithoutHighlighting() {
+        val hits = OttosSource.parseSearch(fixture("ottos-search.json"))
+        assertEquals("Barilla Spaghetti 5 kg", hits[0].title)
+        assertEquals(10.95, hits[0].price, 0.001)
+        assertEquals(Quantity(5000.0, BaseUnit.G), hits[0].size)
+        assertEquals("Barilla Spaghetti Nr.5 6 x 500 g", hits[1].title)
+        assertEquals(Quantity(3000.0, BaseUnit.G), hits[1].size)
+        assertTrue(hits.all { it.url!!.startsWith("https://www.ottos.ch/") })
+    }
+
+    @Test
+    fun volgPricesInRappenAndSales() {
+        val hits = VolgSource.parseSearch(fixture("volg-search.json"))
+        assertEquals("Agri Natura Zwiebeln 500g", hits[0].title)
+        assertEquals(1.05, hits[0].price, 0.001)
+        assertEquals(Quantity(500.0, BaseUnit.G), hits[0].size)
+        assertFalse(hits[0].isPromo)
+        val sale = hits.last()
+        assertEquals(0.95, sale.price, 0.001)
+        assertEquals(1.05, sale.regularPrice ?: 0.0, 0.001)
+        assertTrue(sale.isPromo)
+    }
+
+    @Test
     fun queryVariantsPutNounFirstThenDropAdjectives() {
         assertEquals(listOf("geriebener Sbrinz", "Sbrinz gerieben", "Sbrinz"), QueryMatch.variants("geriebener Sbrinz"))
         assertEquals(listOf("gelbe Zwiebeln", "Zwiebeln gelb", "Zwiebeln", "Zwiebel"), QueryMatch.variants("gelbe Zwiebeln"))

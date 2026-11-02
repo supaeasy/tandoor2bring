@@ -20,6 +20,9 @@ class AligroSource(private val marketId: Int = MARKET_BRUETTISELLEN) : ShopSourc
 
     override val shop = Shop.ALIGRO
 
+    // Jeder Treffer braucht einen eigenen Seitenabruf
+    override val maxVariants = 2
+
     companion object {
         const val MARKET_BRUETTISELLEN = 11
         private const val BASE = "https://www.aligro.ch"

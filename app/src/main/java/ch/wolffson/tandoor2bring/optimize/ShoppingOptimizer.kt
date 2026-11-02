@@ -177,7 +177,7 @@ class ShoppingOptimizer(private val config: OptimizerConfig = OptimizerConfig())
             .minByOrNull { it.score }
     }
 
-    /** Kürzeste Rundtour ab Startort über alle [shops] (bei ≤ 6 Läden per Durchprobieren). */
+    /** Kürzeste Rundtour ab Startort über alle [shops] (bei ≤ 8 Läden per Durchprobieren). */
     fun bestRoute(shops: List<Shop>, travel: TravelTimes): Pair<List<Shop>, Double> {
         if (shops.isEmpty()) return emptyList<Shop>() to 0.0
         var best: List<Shop> = shops

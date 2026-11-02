@@ -25,9 +25,11 @@ import ch.wolffson.tandoor2bring.shop.CoopSource
 import ch.wolffson.tandoor2bring.shop.DennerSource
 import ch.wolffson.tandoor2bring.shop.LidlSource
 import ch.wolffson.tandoor2bring.shop.MigrosSource
+import ch.wolffson.tandoor2bring.shop.OttosSource
 import ch.wolffson.tandoor2bring.shop.QueryMatch
 import ch.wolffson.tandoor2bring.shop.Shop
 import ch.wolffson.tandoor2bring.shop.ShopSource
+import ch.wolffson.tandoor2bring.shop.VolgSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,9 +51,6 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
         private const val ALIGRO_HITS = 6 // jede Aligro-Treffer braucht einen eigenen Seitenabruf
         /** Höchstens so viele Treffer pro Laden und Artikel gehen ans LLM (aus allen Suchvarianten). */
         private const val MAX_HITS_PER_SHOP = 12
-        /** Suchvarianten pro Begriff ([QueryMatch.variants]); Aligro und Lidl-Sortiment rufen pro Treffer eine Seite ab. */
-        private const val MAX_VARIANTS = 4
-        private const val MAX_VARIANTS_PAGES = 2
     }
 
     private val repo = SettingsRepo(app)
@@ -84,7 +83,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun sources(): List<ShopSource> =
-        listOf(AligroSource(), MigrosSource(), AldiSource(), LidlSource(), DennerSource(), CoopSource())
+        listOf(AligroSource(), MigrosSource(), AldiSource(), LidlSource(), DennerSource(), OttosSource(), VolgSource(), CoopSource())
 
     /** Meldung für den Benutzer, kein Fehler (z. B. leere Liste). */
     private class Notice(message: String) : Exception(message)
@@ -291,9 +290,8 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun searchVariants(src: ShopSource, query: String): List<Candidate> {
         val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
-        val tries = if (src.shop == Shop.ALIGRO || src.shop == Shop.LIDL) MAX_VARIANTS_PAGES else MAX_VARIANTS
         val found = mutableListOf<Candidate>()
-        for (variant in QueryMatch.variants(query).take(tries)) {
+        for (variant in QueryMatch.variants(query).take(src.maxVariants)) {
             val hits = src.search(variant, limit)
             found += hits
             if (hits.any { QueryMatch.containsAll(it.title, query) }) break
