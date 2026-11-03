@@ -287,14 +287,16 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Suche in einem Laden. Kennt der Katalog die Zutat, gelten seine Begriffe für
      * diesen Laden (leer = führt ihn nicht); vom LLM gelernte Begriffe kommen dazu.
-     * Sonst wie bisher mit Suchvarianten.
+     * Sonst - oder wenn die Katalog-Begriffe nichts mehr finden - wie bisher mit
+     * Suchvarianten.
      */
     private suspend fun searchShop(src: ShopSource, name: String, queries: List<String>): List<Candidate> {
         val fixed = catalog.termsFor(name, src.shop)
         val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
+        val fromCatalog = fixed.orEmpty().flatMap { src.search(it, limit) }
         val learned = queries.filterNot { it.equals(name.trim(), ignoreCase = true) }
-        val hits = fixed.orEmpty().flatMap { src.search(it, limit) } +
-            (if (fixed == null) queries else learned).flatMap { searchVariants(src, it) }
+        val usual = fixed == null || (fixed.isNotEmpty() && fromCatalog.isEmpty())
+        val hits = fromCatalog + (if (usual) queries else learned).flatMap { searchVariants(src, it) }
         return hits.distinctBy { it.title to it.price }.take(MAX_HITS_PER_SHOP)
     }
 
