@@ -17,6 +17,7 @@ import ch.wolffson.tandoor2bring.optimize.SessionItem
 import ch.wolffson.tandoor2bring.optimize.ShoppingOptimizer
 import ch.wolffson.tandoor2bring.optimize.ShoppingPlan
 import ch.wolffson.tandoor2bring.optimize.SpecParser
+import ch.wolffson.tandoor2bring.optimize.TermCatalog
 import ch.wolffson.tandoor2bring.optimize.Travel
 import ch.wolffson.tandoor2bring.shop.AldiSource
 import ch.wolffson.tandoor2bring.shop.AligroSource
@@ -58,6 +59,9 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
     private val shareFile = File(File(app.cacheDir, "shared"), "einkauf-anfrage.json")
     private val analysisFile = File(File(app.cacheDir, "shared"), "einkauf-analyse.json")
     private val terms = SearchTerms(File(app.filesDir, "search-terms.json"))
+    private val catalog: TermCatalog = runCatching {
+        TermCatalog.parse(app.assets.open("search-catalog.json").bufferedReader().use { it.readText() })
+    }.getOrDefault(TermCatalog.EMPTY)
 
     var busy by mutableStateOf(false)
         private set
@@ -133,7 +137,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
             // Gesucht wird mit dem Artikelnamen bzw. gelernten Suchbegriffen -
             // das Gericht in der Notiz bleibt aussen vor
             val queries = terms.queriesFor(item.name)
-            val outcome = searchShops(sources, queries)
+            val outcome = searchShops(sources, item.name, queries)
             lastErrors.putAll(outcome.errors)
             val nr = index + 1
             SessionItem(
@@ -153,7 +157,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
         val items = current.items.map { item ->
             if (item.failedShops.isEmpty()) return@map item
             progress = "Nachladen ${++done}/$todo: ${item.name}"
-            val outcome = searchShops(item.failedShops.mapNotNull { byShop[it] }, item.queries.ifEmpty { listOf(item.name) })
+            val outcome = searchShops(item.failedShops.mapNotNull { byShop[it] }, item.name, item.queries.ifEmpty { listOf(item.name) })
             lastErrors.putAll(outcome.errors)
             item.copy(
                 candidates = candidateIds(item.nr, outcome.hits, LinkedHashMap(item.candidates)),
@@ -170,7 +174,7 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
             if (item.nr !in nrs) return@map item
             progress = "Suche mit besseren Begriffen: ${item.name}"
             val queries = terms.queriesFor(item.name)
-            val outcome = searchShops(sources, queries)
+            val outcome = searchShops(sources, item.name, queries)
             lastErrors.putAll(outcome.errors)
             item.copy(
                 candidates = candidateIds(item.nr, outcome.hits, linkedMapOf()),
@@ -259,14 +263,12 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
      * in [ch.wolffson.tandoor2bring.shop.Http] nicht antwortet, landet in
      * [SearchOutcome.errors] - so wird er nicht still als "keine Treffer" gezählt.
      */
-    private suspend fun searchShops(sources: List<ShopSource>, queries: List<String>): SearchOutcome =
+    private suspend fun searchShops(sources: List<ShopSource>, name: String, queries: List<String>): SearchOutcome =
         coroutineScope {
             val results = sources.map { src ->
                 async {
                     try {
-                        src.shop to Result.success(queries.flatMap { q -> searchVariants(src, q) }
-                            .distinctBy { it.title to it.price }
-                            .take(MAX_HITS_PER_SHOP))
+                        src.shop to Result.success(searchShop(src, name, queries))
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -281,6 +283,20 @@ class OptimizeViewModel(app: Application) : AndroidViewModel(app) {
                 }.toMap()
             )
         }
+
+    /**
+     * Suche in einem Laden. Kennt der Katalog die Zutat, gelten seine Begriffe für
+     * diesen Laden (leer = führt ihn nicht); vom LLM gelernte Begriffe kommen dazu.
+     * Sonst wie bisher mit Suchvarianten.
+     */
+    private suspend fun searchShop(src: ShopSource, name: String, queries: List<String>): List<Candidate> {
+        val fixed = catalog.termsFor(name, src.shop)
+        val limit = if (src.shop == Shop.ALIGRO) ALIGRO_HITS else HITS_PER_SHOP
+        val learned = queries.filterNot { it.equals(name.trim(), ignoreCase = true) }
+        val hits = fixed.orEmpty().flatMap { src.search(it, limit) } +
+            (if (fixed == null) queries else learned).flatMap { searchVariants(src, it) }
+        return hits.distinctBy { it.title to it.price }.take(MAX_HITS_PER_SHOP)
+    }
 
     /**
      * Probiert die Suchvarianten eines Begriffs der Reihe nach, bis ein Treffer alle
