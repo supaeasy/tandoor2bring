@@ -81,10 +81,19 @@ class TandoorClient(baseUrl: String, private val token: String) {
         }
     }
 
-    /** Setzt ein Rezept (skaliert auf [servings] Portionen) auf die Tandoor-Einkaufsliste. */
+    /**
+     * Setzt ein Rezept (skaliert auf [servings] Portionen) auf die Tandoor-Einkaufsliste.
+     *
+     * "ingredients" muss mitgeschickt werden: Seit Tandoor 2.7.3 filtert der Server
+     * damit ungeprüft (id__in=None -> HTTP 500). Eine leere Liste heisst wie bisher
+     * "alle Zutaten" (inkl. Vorrat-/Unterrezept-Logik von Tandoor), auch bei älteren
+     * Versionen.
+     */
     suspend fun addRecipeToShopping(recipeId: Int, servings: Double) {
-        val payload = buildJsonObject { put("servings", servings) }
-            .toString().toRequestBody("application/json".toMediaType())
+        val payload = buildJsonObject {
+            put("servings", servings)
+            put("ingredients", JsonArray(emptyList()))
+        }.toString().toRequestBody("application/json".toMediaType())
         val put = builder("/api/recipe/$recipeId/shopping/").put(payload).build()
         try {
             call(put)
