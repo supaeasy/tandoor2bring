@@ -1,6 +1,9 @@
 package ch.wolffson.tandoor2bring
 
 import android.app.Application
+import android.content.Context
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +24,7 @@ data class TandoorListItem(val food: String, val qty: String?, val recipe: Strin
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = SettingsRepo(app)
+    private val amountFormat = DecimalFormat("0.##")
 
     var settings by mutableStateOf(AppSettings())
         private set
@@ -45,11 +49,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var refreshing by mutableStateOf(false)
         private set
 
-    /** Wird true, wenn das Gratis-Limit erreicht ist und der Kauf-Dialog erscheinen soll. */
-    var showPaywall by mutableStateOf(false)
-
     init {
-        FeatureGate.init(app, viewModelScope)
         viewModelScope.launch {
             var refreshed = false
             repo.flow.collect {
@@ -63,6 +63,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Texte in der gewählten App-Sprache ------------------------------
+
+    private fun ctx(): Context = getApplication<Application>().localized()
+    private fun str(@StringRes id: Int, vararg args: Any): String = ctx().getString(id, *args)
+    private fun plural(@PluralsRes id: Int, n: Int): String = ctx().resources.getQuantityString(id, n, n)
+    private fun errorText(e: Throwable): String = str(R.string.status_error, ctx().describe(e))
+
     /** Lädt alle offenen Artikel der Tandoor-Einkaufsliste (auch per Pull-to-Refresh). */
     fun refreshTandoorList() {
         viewModelScope.launch {
@@ -72,16 +79,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val entries = t.getShoppingEntries().filter { !it.checked }
                 val names = t.getShoppingListRecipeNames(entries.mapNotNull { it.listRecipeId })
                 onTandoorList = entries.map { e ->
-                    val unit = e.unit?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
-                    val qty = if (e.amount > 0) {
-                        listOfNotNull(amountFormat.format(e.amount), unit).joinToString(" ")
-                    } else null
-                    TandoorListItem(e.food, qty, e.listRecipeId?.let { names[it] })
+                    TandoorListItem(e.food, quantity(e), e.listRecipeId?.let { names[it] })
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                status = "Liste konnte nicht geladen werden: ${e.message}"
+                status = str(R.string.status_list_load_failed, ctx().describe(e))
             } finally {
                 refreshing = false
             }
@@ -90,7 +93,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun tandoor(): TandoorClient {
         val s = settings
-        if (!s.tandoorConfigured) throw TandoorException("Tandoor-URL/-Token fehlen (Einstellungen)")
+        if (!s.tandoorConfigured) throw TandoorException(R.string.err_tandoor_not_configured)
         return TandoorClient(s.tandoorUrl, s.tandoorToken)
     }
 
@@ -113,7 +116,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Absichtlicher Abbruch durch neuere Eingabe – kein Fehler
                 throw e
             } catch (e: Exception) {
-                status = "Suche fehlgeschlagen: ${e.message}"
+                status = str(R.string.status_search_failed, ctx().describe(e))
             }
         }
     }
@@ -152,10 +155,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ok++
                 }
                 selected.clear()
-                status = "$ok Rezept(e) auf die Tandoor-Einkaufsliste gesetzt."
+                status = plural(R.plurals.recipes_added, ok)
                 refreshTandoorList()
             } catch (e: Exception) {
-                status = "Fehler: ${e.message}"
+                status = errorText(e)
             } finally {
                 busy = false
             }
@@ -164,35 +167,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Übertragung zu Bring! ------------------------------------------
 
-    private val amountFormat = DecimalFormat("0.##")
-
-    private fun entrySpec(e: ShoppingEntry, recipeNames: Map<Int, String>): String {
-        // "-" wird in Tandoor als Platzhalter-Einheit verwendet und ausgeblendet
+    /** Menge mit Einheit; "-" wird in Tandoor als Platzhalter-Einheit verwendet und ausgeblendet. */
+    private fun quantity(e: ShoppingEntry): String? {
         val unit = e.unit?.trim()?.takeIf { it.isNotEmpty() && it != "-" }
-        val qty = if (e.amount > 0) {
+        return if (e.amount > 0) {
             listOfNotNull(amountFormat.format(e.amount), unit).joinToString(" ")
         } else null
-        val recipe = e.listRecipeId?.let { recipeNames[it] }?.let { "für $it" }
-        return listOfNotNull(qty, recipe).joinToString(" ")
+    }
+
+    /** Notiz für Bring!, z. B. "500 g für Lasagne" – "für" in der App-Sprache. */
+    private fun entrySpec(e: ShoppingEntry, recipeNames: Map<Int, String>): String {
+        val recipe = e.listRecipeId?.let { recipeNames[it] }?.let { str(R.string.note_for_recipe, it) }
+        return listOfNotNull(quantity(e), recipe).joinToString(" ")
     }
 
     fun syncToBring() {
-        if (FeatureGate.enabled && !FeatureGate.unlimited.value &&
-            FeatureGate.used.value >= FeatureGate.FREE_LIMIT
-        ) {
-            showPaywall = true
-            return
-        }
         viewModelScope.launch {
             busy = true
             try {
                 val s = settings
-                if (!s.bringConfigured) throw BringException("Bring!-Zugangsdaten fehlen (Einstellungen)")
+                if (!s.bringConfigured) throw BringException(R.string.err_bring_not_configured)
                 val t = tandoor()
 
                 val entries = t.getShoppingEntries().filter { !it.checked }
                 if (entries.isEmpty()) {
-                    status = "Die Tandoor-Einkaufsliste ist leer – nichts zu übertragen."
+                    status = str(R.string.status_tandoor_list_empty)
                     return@launch
                 }
                 val recipeNames = t.getShoppingListRecipeNames(entries.mapNotNull { it.listRecipeId })
@@ -200,7 +199,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val bring = BringClient()
                 val session = bring.login(s.bringEmail, s.bringPassword)
                 val listUuid = s.bringListUuid.ifBlank { session.defaultListUuid }
-                if (listUuid.isBlank()) throw BringException("Keine Bring!-Liste gefunden")
+                if (listUuid.isBlank()) throw BringException(R.string.err_bring_no_list)
 
                 // Jeder Tandoor-Eintrag wird einzeln übertragen, jeweils mit
                 // der Notiz, zu welchem Rezept er gehört.
@@ -225,19 +224,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onFailure { deleteErrors++ }
                 }
 
-                val recipeCount = transferredEntries.mapNotNull { it.listRecipeId }
-                    .distinct().size.coerceAtLeast(if (transferredEntries.isEmpty()) 0 else 1)
-                FeatureGate.recordTransfer(getApplication(), recipeCount)
-
                 status = buildString {
-                    append("${succeededIndices.size} Artikel zu Bring! übertragen, ")
-                    append("$deleted Einträge in Tandoor gelöscht.")
-                    if (bringErrors > 0) append(" ($bringErrors Artikel konnten nicht zu Bring! übertragen werden)")
-                    if (deleteErrors > 0) append(" ($deleteErrors konnten nicht gelöscht werden)")
+                    append(plural(R.plurals.items_transferred, succeededIndices.size))
+                    append(", ")
+                    append(plural(R.plurals.entries_deleted, deleted))
+                    append(".")
+                    if (bringErrors > 0) append(" ").append(str(R.string.sync_bring_errors, bringErrors))
+                    if (deleteErrors > 0) append(" ").append(str(R.string.sync_delete_errors, deleteErrors))
                 }
                 refreshTandoorList()
             } catch (e: Exception) {
-                status = "Fehler: ${e.message}"
+                status = errorText(e)
             } finally {
                 busy = false
             }
@@ -246,11 +243,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Einstellungen ---------------------------------------------------
 
-    fun saveSettings(s: AppSettings) {
+    fun saveSettings(s: AppSettings, @StringRes message: Int = R.string.status_settings_saved) {
         viewModelScope.launch {
             repo.save(s)
-            status = "Einstellungen gespeichert."
+            status = str(message)
         }
+    }
+
+    fun showMessage(@StringRes message: Int) {
+        status = str(message)
     }
 
     fun loadBringLists(email: String, password: String) {
@@ -271,9 +272,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
-                status = "Bring!-Login erfolgreich, ${bringLists.size} Liste(n) gefunden."
+                status = plural(R.plurals.bring_login_ok, bringLists.size)
             } catch (e: Exception) {
-                status = "Fehler: ${e.message}"
+                status = errorText(e)
             } finally {
                 busy = false
             }
@@ -283,7 +284,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun selectBringList(list: BringShoppingList) {
         viewModelScope.launch {
             repo.save(settings.copy(bringListUuid = list.uuid, bringListName = list.name))
-            status = "Bring!-Liste „${list.name}“ ausgewählt."
+            status = str(R.string.status_bring_list_selected, list.name)
         }
     }
 }

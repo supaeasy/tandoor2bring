@@ -3,10 +3,11 @@ name: Build APK
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -20,23 +21,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Fester Signierschlüssel, damit jede APK dieselbe Signatur trägt und
-      # Updates ohne Neuinstallation möglich sind. Wird beim ersten Lauf
-      # erzeugt und ins Repo committet, danach wiederverwendet.
-      - name: Ensure shared signing keystore
+      # Fester Signierschlüssel aus dem Secret KEYSTORE_B64 (nur im Original-Repo
+      # vorhanden). Fehlt er (z. B. bei Forks und Pull Requests), signiert Gradle
+      # mit dem normalen Debug-Schlüssel.
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ ! -f signing/debug.keystore ]; then
+          if [ -n "$KEYSTORE_B64" ]; then
             mkdir -p signing
-            keytool -genkeypair -v \
-              -keystore signing/debug.keystore \
-              -storepass android -keypass android \
-              -alias tandoor2bring -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=tandoor2bring"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add signing/debug.keystore
-            git commit -m "Add shared signing keystore [skip ci]"
-            git push
+            echo "$KEYSTORE_B64" | base64 -d > signing/debug.keystore
           fi
 
       - name: Set up Gradle
@@ -44,23 +38,12 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Build debug APKs and Play release bundle
-        run: gradle assembleDebug bundlePlayRelease
+      - name: Build debug APK
+        run: gradle assembleDebug
 
-      - name: Upload personal APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: tandoor2bring-debug
-          path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
-
-      - name: Upload Play APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: tandoor2bring-play-debug
-          path: app/build/outputs/apk/play/debug/app-play-debug.apk
-
-      - name: Upload Play Store bundle (AAB)
-        uses: actions/upload-artifact@v4
-        with:
-          name: tandoor2bring-play-release-aab
-          path: app/build/outputs/bundle/playRelease/app-play-release.aab
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

@@ -32,7 +32,7 @@ data class ShoppingEntry(
     val checked: Boolean
 )
 
-class TandoorException(message: String) : Exception(message)
+class TandoorException(reason: Int, detail: String = "") : AppException(reason, detail)
 
 /**
  * Minimaler Client für die Tandoor-Recipes-REST-API.
@@ -56,7 +56,7 @@ class TandoorClient(baseUrl: String, private val token: String) {
         client.newCall(req).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
-                throw TandoorException("Tandoor HTTP ${resp.code}: ${body.take(200)}")
+                throw TandoorException(R.string.err_tandoor_http, "HTTP ${resp.code}: ${body.take(200)}")
             }
             if (body.isBlank()) null else json.parseToJsonElement(body)
         }

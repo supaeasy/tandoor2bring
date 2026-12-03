@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deutsch -->
+<resources>
+    <!-- Navigation -->
+    <string name="title_settings">Einstellungen</string>
+    <string name="cd_back">Zurück</string>
+
+    <!-- Hauptbildschirm -->
+    <string name="search_hint">Rezept suchen …</string>
+    <string name="selected_recipes">Ausgewählte Rezepte</string>
+    <string name="cd_fewer_servings">Weniger Portionen</string>
+    <string name="cd_more_servings">Mehr Portionen</string>
+    <string name="cd_remove">Entfernen</string>
+    <string name="tandoor_list_header">Auf der Tandoor-Einkaufsliste (%1$d)</string>
+    <string name="note_for_recipe">für %1$s</string>
+    <string name="button_add_to_tandoor">1. Rezepte auf Tandoor-Einkaufsliste setzen</string>
+    <string name="button_sync">2. Zutaten zu Bring! übertragen + in Tandoor löschen</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemsprache</string>
+    <string name="settings_tandoor_url">Tandoor-URL (z. B. https://rezepte.example.com)</string>
+    <string name="settings_tandoor_token">API-Token (Scope: read write)</string>
+    <string name="settings_tandoor_token_help">Token in Tandoor unter Einstellungen → API erstellen. Es braucht Schreibrechte, damit die App die Einkaufsliste füllen und leeren kann.</string>
+    <string name="settings_bring_email">Bring!-E-Mail</string>
+    <string name="settings_bring_password">Bring!-Passwort</string>
+    <string name="settings_bring_test">Bring!-Login testen &amp; Listen laden</string>
+    <string name="settings_target_list">Ziel-Liste</string>
+    <string name="settings_target_list_value">Ziel-Liste: %1$s</string>
+    <string name="settings_share_title">Zugangsdaten teilen</string>
+    <string name="settings_share_help">Zum schnellen Einrichten auf weiteren Geräten. Achtung: Der Code enthält Token und Passwort – nur an Familienmitglieder senden.</string>
+    <string name="settings_share_message">Tandoor2Bring-Zugangsdaten – in der App unter Einstellungen → „Aus Zwischenablage importieren“ einfügen:\n%1$s</string>
+    <string name="settings_share_chooser">Zugangsdaten senden</string>
+    <string name="settings_export">Exportieren &amp; senden</string>
+    <string name="settings_import">Aus Zwischenablage importieren</string>
+    <string name="settings_save">Speichern</string>
+
+    <!-- Statusmeldungen -->
+    <string name="status_error">Fehler: %1$s</string>
+    <string name="status_list_load_failed">Liste konnte nicht geladen werden: %1$s</string>
+    <string name="status_search_failed">Suche fehlgeschlagen: %1$s</string>
+    <string name="status_tandoor_list_empty">Die Tandoor-Einkaufsliste ist leer – nichts zu übertragen.</string>
+    <string name="status_settings_saved">Einstellungen gespeichert.</string>
+    <string name="status_import_ok">Zugangsdaten importiert und gespeichert.</string>
+    <string name="status_import_invalid">Kein gültiger Zugangsdaten-Code in der Zwischenablage.</string>
+    <string name="status_bring_list_selected">Bring!-Liste „%1$s“ ausgewählt.</string>
+    <string name="sync_bring_errors">(nicht zu Bring! übertragen: %1$d)</string>
+    <string name="sync_delete_errors">(in Tandoor nicht gelöscht: %1$d)</string>
+
+    <plurals name="recipes_added">
+        <item quantity="one">%d Rezept auf die Tandoor-Einkaufsliste gesetzt.</item>
+        <item quantity="other">%d Rezepte auf die Tandoor-Einkaufsliste gesetzt.</item>
+    </plurals>
+    <plurals name="bring_login_ok">
+        <item quantity="one">Bring!-Login erfolgreich, %d Liste gefunden.</item>
+        <item quantity="other">Bring!-Login erfolgreich, %d Listen gefunden.</item>
+    </plurals>
+    <plurals name="items_transferred">
+        <item quantity="one">%d Artikel zu Bring! übertragen</item>
+        <item quantity="other">%d Artikel zu Bring! übertragen</item>
+    </plurals>
+    <plurals name="entries_deleted">
+        <item quantity="one">%d Eintrag in Tandoor gelöscht</item>
+        <item quantity="other">%d Einträge in Tandoor gelöscht</item>
+    </plurals>
+
+    <!-- Fehler -->
+    <string name="err_tandoor_not_configured">Tandoor-URL/-Token fehlen (Einstellungen)</string>
+    <string name="err_tandoor_http">Fehler vom Tandoor-Server</string>
+    <string name="err_bring_not_configured">Bring!-Zugangsdaten fehlen (Einstellungen)</string>
+    <string name="err_bring_no_list">Keine Bring!-Liste gefunden</string>
+    <string name="err_bring_auth">Bring! hat den Login abgelehnt – E-Mail und Passwort prüfen</string>
+    <string name="err_bring_http">Fehler vom Bring!-Server</string>
+    <string name="err_bring_unreachable">Bring! ist nicht erreichbar</string>
+    <string name="err_bring_login_failed">Bring!-Login fehlgeschlagen</string>
+</resources>

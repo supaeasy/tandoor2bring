@@ -1,4 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English (default / fallback for every other system language) -->
 <resources>
-    <string name="app_name">Tandoor2Bring</string>
+    <string name="app_name" translatable="false">Tandoor2Bring</string>
+
+    <!-- Navigation -->
+    <string name="title_settings">Settings</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Main screen -->
+    <string name="search_hint">Search recipes…</string>
+    <string name="selected_recipes">Selected recipes</string>
+    <string name="cd_fewer_servings">Fewer servings</string>
+    <string name="cd_more_servings">More servings</string>
+    <string name="cd_remove">Remove</string>
+    <string name="tandoor_list_header">On the Tandoor shopping list (%1$d)</string>
+    <!-- Note on each Bring! item, e.g. "500 g for Lasagne" -->
+    <string name="note_for_recipe">for %1$s</string>
+    <string name="button_add_to_tandoor">1. Add recipes to the Tandoor shopping list</string>
+    <string name="button_sync">2. Send ingredients to Bring! + delete in Tandoor</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_tandoor_url">Tandoor URL (e.g. https://recipes.example.com)</string>
+    <string name="settings_tandoor_token">API token (scope: read write)</string>
+    <string name="settings_tandoor_token_help">Create a token in Tandoor under Settings → API. It needs write access so the app can fill and clear the shopping list.</string>
+    <string name="settings_bring_email">Bring! email</string>
+    <string name="settings_bring_password">Bring! password</string>
+    <string name="settings_bring_test">Test Bring! login &amp; load lists</string>
+    <string name="settings_target_list">Target list</string>
+    <string name="settings_target_list_value">Target list: %1$s</string>
+    <string name="settings_share_title">Share credentials</string>
+    <string name="settings_share_help">For quickly setting up more devices. Caution: the code contains the token and password – only send it to family members.</string>
+    <string name="settings_share_message">Tandoor2Bring credentials – paste them in the app under Settings → “Import from clipboard”:\n%1$s</string>
+    <string name="settings_share_chooser">Send credentials</string>
+    <string name="settings_export">Export &amp; send</string>
+    <string name="settings_import">Import from clipboard</string>
+    <string name="settings_save">Save</string>
+
+    <!-- Status messages -->
+    <string name="status_error">Error: %1$s</string>
+    <string name="status_list_load_failed">Could not load the list: %1$s</string>
+    <string name="status_search_failed">Search failed: %1$s</string>
+    <string name="status_tandoor_list_empty">The Tandoor shopping list is empty – nothing to transfer.</string>
+    <string name="status_settings_saved">Settings saved.</string>
+    <string name="status_import_ok">Credentials imported and saved.</string>
+    <string name="status_import_invalid">No valid credentials code in the clipboard.</string>
+    <string name="status_bring_list_selected">Bring! list “%1$s” selected.</string>
+    <string name="sync_bring_errors">(not sent to Bring!: %1$d)</string>
+    <string name="sync_delete_errors">(not deleted in Tandoor: %1$d)</string>
+
+    <plurals name="recipes_added">
+        <item quantity="one">%d recipe added to the Tandoor shopping list.</item>
+        <item quantity="other">%d recipes added to the Tandoor shopping list.</item>
+    </plurals>
+    <plurals name="bring_login_ok">
+        <item quantity="one">Bring! login successful, %d list found.</item>
+        <item quantity="other">Bring! login successful, %d lists found.</item>
+    </plurals>
+    <plurals name="items_transferred">
+        <item quantity="one">%d item sent to Bring!</item>
+        <item quantity="other">%d items sent to Bring!</item>
+    </plurals>
+    <plurals name="entries_deleted">
+        <item quantity="one">%d entry deleted in Tandoor</item>
+        <item quantity="other">%d entries deleted in Tandoor</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="err_tandoor_not_configured">Tandoor URL/token missing (see settings)</string>
+    <string name="err_tandoor_http">Tandoor server error</string>
+    <string name="err_bring_not_configured">Bring! credentials missing (see settings)</string>
+    <string name="err_bring_no_list">No Bring! list found</string>
+    <string name="err_bring_auth">Bring! rejected the login – check email and password</string>
+    <string name="err_bring_http">Bring! server error</string>
+    <string name="err_bring_unreachable">Bring! is not reachable</string>
+    <string name="err_bring_login_failed">Bring! login failed</string>
 </resources>

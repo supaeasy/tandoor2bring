@@ -10,6 +10,7 @@ captures/
 .cxx
 *.apk
 *.aab
+# Signierschlüssel nie committen - er liegt als Secret KEYSTORE_B64 im CI
 *.keystore
-# Gemeinsamer Signierschlüssel für stabile APK-Signatur (nur Debug-Zwecke)
-!signing/debug.keystore
+*.jks
+signing/

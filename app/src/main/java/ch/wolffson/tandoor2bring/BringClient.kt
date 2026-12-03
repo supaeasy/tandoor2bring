@@ -19,7 +19,7 @@ data class BringSession(val userUuid: String, val accessToken: String, val defau
 data class BringShoppingList(val uuid: String, val name: String)
 data class BringItem(val name: String, val spec: String)
 
-class BringException(message: String) : Exception(message)
+class BringException(reason: Int, detail: String = "") : AppException(reason, detail)
 
 /**
  * Client für die inoffizielle Bring!-API (api.getbring.com), wie sie auch von
@@ -70,12 +70,12 @@ class BringClient {
                     }
                     val transient = resp.code in 500..599 || resp.code == 429
                     if (!transient || attempt >= MAX_ATTEMPTS) {
-                        val hint = if (resp.code == 401) " (E-Mail/Passwort prüfen)" else ""
-                        throw BringException("Bring! HTTP ${resp.code}$hint: ${body.take(200)}")
+                        val reason = if (resp.code == 401) R.string.err_bring_auth else R.string.err_bring_http
+                        throw BringException(reason, "HTTP ${resp.code}: ${body.take(200)}")
                     }
                 }
             } catch (e: IOException) {
-                if (attempt >= MAX_ATTEMPTS) throw BringException("Bring! nicht erreichbar: ${e.message}")
+                if (attempt >= MAX_ATTEMPTS) throw BringException(R.string.err_bring_unreachable, e.message.orEmpty())
             }
             delay(RETRY_DELAY_MS * attempt)
             attempt++
@@ -94,11 +94,11 @@ class BringClient {
             .post(form)
             .bringHeaders()
             .build()
-        val o = call(req) ?: throw BringException("Bring!-Login: leere Antwort")
+        val o = call(req) ?: throw BringException(R.string.err_bring_login_failed, "empty response")
         val uuid = o["uuid"]?.jsonPrimitive?.contentOrNull
-            ?: throw BringException("Bring!-Login fehlgeschlagen")
+            ?: throw BringException(R.string.err_bring_login_failed, "no user id")
         val token = o["access_token"]?.jsonPrimitive?.contentOrNull
-            ?: throw BringException("Bring!-Login: kein Access-Token erhalten")
+            ?: throw BringException(R.string.err_bring_login_failed, "no access token")
         val defaultList = o["bringListUUID"]?.jsonPrimitive?.contentOrNull ?: ""
         return BringSession(uuid, token, defaultList)
     }

@@ -19,19 +19,31 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Release-APKs müssen mit dem festen Schlüssel signiert sein, sonst lassen
+      # sie sich nicht über eine installierte Version drüberinstallieren.
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret KEYSTORE_B64 fehlt - Release abgebrochen"
+            exit 1
+          fi
+          mkdir -p signing
+          echo "$KEYSTORE_B64" | base64 -d > signing/debug.keystore
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
 
       - name: Build APK
-        run: gradle assemblePersonalDebug
+        run: gradle assembleDebug
 
       - name: Create GitHub release with APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=$(find app/build/outputs/apk -name "app-personal-debug.apk" | head -n 1)
-          cp "$apk" "tandoor2bring-$GITHUB_REF_NAME.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "tandoor2bring-$GITHUB_REF_NAME.apk"
           gh release create "$GITHUB_REF_NAME" "tandoor2bring-$GITHUB_REF_NAME.apk" \
             --title "$GITHUB_REF_NAME" --generate-notes

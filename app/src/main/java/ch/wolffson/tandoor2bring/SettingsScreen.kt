@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -44,34 +45,51 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
         bringPassword = bringPassword
     )
 
+    // Ein Sprachwechsel startet die Activity neu; danach zeigt die Liste die neue Auswahl
+    val currentLanguage = AppLanguages.current()
+    val languages = listOf("" to stringResource(R.string.settings_language_system)) + AppLanguages.supported
+
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Text(
-                "Tandoor",
+                stringResource(R.string.settings_language),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp)
             )
+        }
+        items(languages, key = { "lang-${it.first}" }) { (tag, name) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { AppLanguages.set(tag) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = currentLanguage == tag, onClick = { AppLanguages.set(tag) })
+                Text(name)
+            }
+        }
+
+        item {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text("Tandoor", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = tandoorUrl,
                 onValueChange = { tandoorUrl = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Tandoor-URL (z. B. https://rezepte.example.com)") },
+                label = { Text(stringResource(R.string.settings_tandoor_url)) },
                 singleLine = true
             )
             OutlinedTextField(
                 value = tandoorToken,
                 onValueChange = { tandoorToken = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("API-Token (Scope: read write)") },
+                label = { Text(stringResource(R.string.settings_tandoor_token)) },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true
             )
             Text(
-                "Token in Tandoor unter Einstellungen → API erstellen. " +
-                    "Es braucht Schreibrechte, damit die App die Einkaufsliste füllen und leeren kann.",
+                stringResource(R.string.settings_tandoor_token_help),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -83,14 +101,14 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                 value = bringEmail,
                 onValueChange = { bringEmail = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Bring!-E-Mail") },
+                label = { Text(stringResource(R.string.settings_bring_email)) },
                 singleLine = true
             )
             OutlinedTextField(
                 value = bringPassword,
                 onValueChange = { bringPassword = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Bring!-Passwort") },
+                label = { Text(stringResource(R.string.settings_bring_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true
             )
@@ -99,12 +117,12 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                 enabled = !vm.busy && bringEmail.isNotBlank() && bringPassword.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Bring!-Login testen & Listen laden")
+                Text(stringResource(R.string.settings_bring_test))
             }
         }
 
         if (vm.bringLists.isNotEmpty()) {
-            item { Text("Ziel-Liste", style = MaterialTheme.typography.titleSmall) }
+            item { Text(stringResource(R.string.settings_target_list), style = MaterialTheme.typography.titleSmall) }
             items(vm.bringLists, key = { it.uuid }) { list ->
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { vm.selectBringList(list) },
@@ -120,7 +138,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
         } else if (s.bringListName.isNotBlank()) {
             item {
                 Text(
-                    "Ziel-Liste: ${s.bringListName}",
+                    stringResource(R.string.settings_target_list_value, s.bringListName),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -128,10 +146,9 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
 
         item {
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text("Zugangsdaten teilen", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_share_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Zum schnellen Einrichten auf weiteren Geräten. Achtung: Der Code enthält " +
-                    "Token und Passwort – nur an Familienmitglieder senden.",
+                stringResource(R.string.settings_share_help),
                 style = MaterialTheme.typography.bodySmall
             )
             val context = LocalContext.current
@@ -141,36 +158,33 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                     val code = SettingsCodec.encode(current())
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(
-                            Intent.EXTRA_TEXT,
-                            "Tandoor2Bring-Zugangsdaten – in der App unter Einstellungen " +
-                                "→ „Aus Zwischenablage importieren“ einfügen:\n$code"
-                        )
+                        putExtra(Intent.EXTRA_TEXT, context.getString(R.string.settings_share_message, code))
                     }
-                    context.startActivity(Intent.createChooser(send, "Zugangsdaten senden"))
+                    context.startActivity(
+                        Intent.createChooser(send, context.getString(R.string.settings_share_chooser))
+                    )
                 },
                 enabled = tandoorUrl.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Exportieren & senden")
+                Text(stringResource(R.string.settings_export))
             }
             OutlinedButton(
                 onClick = {
                     val decoded = SettingsCodec.decode(clipboard.getText()?.text.orEmpty())
                     if (decoded == null) {
-                        vm.status = "Kein gültiger Zugangsdaten-Code in der Zwischenablage."
+                        vm.showMessage(R.string.status_import_invalid)
                     } else {
                         tandoorUrl = decoded.tandoorUrl
                         tandoorToken = decoded.tandoorToken
                         bringEmail = decoded.bringEmail
                         bringPassword = decoded.bringPassword
-                        vm.saveSettings(decoded)
-                        vm.status = "Zugangsdaten importiert und gespeichert."
+                        vm.saveSettings(decoded, R.string.status_import_ok)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Aus Zwischenablage importieren")
+                Text(stringResource(R.string.settings_import))
             }
         }
 
@@ -183,7 +197,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier, onDone: () 
                 enabled = !vm.busy,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             ) {
-                Text("Speichern")
+                Text(stringResource(R.string.settings_save))
             }
         }
 

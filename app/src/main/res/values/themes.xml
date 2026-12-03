@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Tandoor2Bring" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- AppCompat-Theme, weil MainActivity eine AppCompatActivity ist (Sprachwahl) -->
+    <style name="Theme.Tandoor2Bring" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

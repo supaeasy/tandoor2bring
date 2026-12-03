@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Français -->
+<resources>
+    <!-- Navigation -->
+    <string name="title_settings">Paramètres</string>
+    <string name="cd_back">Retour</string>
+
+    <!-- Écran principal -->
+    <string name="search_hint">Rechercher une recette…</string>
+    <string name="selected_recipes">Recettes sélectionnées</string>
+    <string name="cd_fewer_servings">Moins de portions</string>
+    <string name="cd_more_servings">Plus de portions</string>
+    <string name="cd_remove">Retirer</string>
+    <string name="tandoor_list_header">Sur la liste de courses Tandoor (%1$d)</string>
+    <string name="note_for_recipe">pour %1$s</string>
+    <string name="button_add_to_tandoor">1. Ajouter les recettes à la liste de courses Tandoor</string>
+    <string name="button_sync">2. Envoyer les ingrédients à Bring! + supprimer dans Tandoor</string>
+
+    <!-- Paramètres -->
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_tandoor_url">URL de Tandoor (p. ex. https://recettes.example.com)</string>
+    <string name="settings_tandoor_token">Jeton API (portée : read write)</string>
+    <string name="settings_tandoor_token_help">Créez un jeton dans Tandoor sous Paramètres → API. Il doit avoir les droits d\'écriture pour que l\'app puisse remplir et vider la liste de courses.</string>
+    <string name="settings_bring_email">E-mail Bring!</string>
+    <string name="settings_bring_password">Mot de passe Bring!</string>
+    <string name="settings_bring_test">Tester la connexion Bring! et charger les listes</string>
+    <string name="settings_target_list">Liste cible</string>
+    <string name="settings_target_list_value">Liste cible : %1$s</string>
+    <string name="settings_share_title">Partager les accès</string>
+    <string name="settings_share_help">Pour configurer rapidement d\'autres appareils. Attention : le code contient le jeton et le mot de passe – ne l\'envoyez qu\'aux membres de votre famille.</string>
+    <string name="settings_share_message">Accès Tandoor2Bring – à coller dans l\'app sous Paramètres → « Importer depuis le presse-papiers » :\n%1$s</string>
+    <string name="settings_share_chooser">Envoyer les accès</string>
+    <string name="settings_export">Exporter et envoyer</string>
+    <string name="settings_import">Importer depuis le presse-papiers</string>
+    <string name="settings_save">Enregistrer</string>
+
+    <!-- Messages d'état -->
+    <string name="status_error">Erreur : %1$s</string>
+    <string name="status_list_load_failed">Impossible de charger la liste : %1$s</string>
+    <string name="status_search_failed">Échec de la recherche : %1$s</string>
+    <string name="status_tandoor_list_empty">La liste de courses Tandoor est vide – rien à transférer.</string>
+    <string name="status_settings_saved">Paramètres enregistrés.</string>
+    <string name="status_import_ok">Accès importés et enregistrés.</string>
+    <string name="status_import_invalid">Aucun code d\'accès valide dans le presse-papiers.</string>
+    <string name="status_bring_list_selected">Liste Bring! « %1$s » sélectionnée.</string>
+    <string name="sync_bring_errors">(non envoyés à Bring! : %1$d)</string>
+    <string name="sync_delete_errors">(non supprimés dans Tandoor : %1$d)</string>
+
+    <plurals name="recipes_added">
+        <item quantity="one">%d recette ajoutée à la liste de courses Tandoor.</item>
+        <item quantity="many">%d recettes ajoutées à la liste de courses Tandoor.</item>
+        <item quantity="other">%d recettes ajoutées à la liste de courses Tandoor.</item>
+    </plurals>
+    <plurals name="bring_login_ok">
+        <item quantity="one">Connexion Bring! réussie, %d liste trouvée.</item>
+        <item quantity="many">Connexion Bring! réussie, %d listes trouvées.</item>
+        <item quantity="other">Connexion Bring! réussie, %d listes trouvées.</item>
+    </plurals>
+    <plurals name="items_transferred">
+        <item quantity="one">%d article envoyé à Bring!</item>
+        <item quantity="many">%d articles envoyés à Bring!</item>
+        <item quantity="other">%d articles envoyés à Bring!</item>
+    </plurals>
+    <plurals name="entries_deleted">
+        <item quantity="one">%d entrée supprimée dans Tandoor</item>
+        <item quantity="many">%d entrées supprimées dans Tandoor</item>
+        <item quantity="other">%d entrées supprimées dans Tandoor</item>
+    </plurals>
+
+    <!-- Erreurs -->
+    <string name="err_tandoor_not_configured">URL ou jeton Tandoor manquant (voir paramètres)</string>
+    <string name="err_tandoor_http">Erreur du serveur Tandoor</string>
+    <string name="err_bring_not_configured">Identifiants Bring! manquants (voir paramètres)</string>
+    <string name="err_bring_no_list">Aucune liste Bring! trouvée</string>
+    <string name="err_bring_auth">Bring! a refusé la connexion – vérifiez l\'e-mail et le mot de passe</string>
+    <string name="err_bring_http">Erreur du serveur Bring!</string>
+    <string name="err_bring_unreachable">Bring! est injoignable</string>
+    <string name="err_bring_login_failed">Échec de la connexion à Bring!</string>
+</resources>
